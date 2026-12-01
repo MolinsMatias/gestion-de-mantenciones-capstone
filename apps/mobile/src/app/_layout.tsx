@@ -191,6 +191,14 @@ export default function RootLayout() {
                   }}
                 />
                 <Stack.Screen
+                  name="help"
+                  options={{
+                    headerShown: false,
+                    animation: 'slide_from_right',
+                    contentStyle: { backgroundColor: '#f8fafc' },
+                  }}
+                />
+                <Stack.Screen
                   name="maintenance/[machineId]"
                   options={{
                     headerShown: false,

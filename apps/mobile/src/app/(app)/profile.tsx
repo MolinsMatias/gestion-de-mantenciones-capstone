@@ -149,6 +149,7 @@ export default function PerfilScreen() {
           <View className="mt-4 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
             {/* Opción: Ayuda */}
             <Pressable
+              onPress={() => router.push('/help')}
               accessibilityRole="button"
               accessibilityLabel="Ayuda: Guías y soporte"
               className="min-h-[70px] flex-row items-center gap-3.5 px-4 py-3.5 active:bg-slate-50"

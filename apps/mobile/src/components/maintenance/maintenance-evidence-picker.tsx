@@ -38,7 +38,13 @@ export function MaintenanceEvidencePicker({
 
     const prepared: DraftEvidence[] = [];
     for (const asset of selected) {
-      const normalized = await normalizePickedImageAsset(asset);
+      const normalized = await normalizePickedImageAsset({
+        uri: asset.uri,
+        width: asset.width,
+        height: asset.height,
+        base64: asset.base64,
+        mimeType: asset.mimeType,
+      });
       prepared.push({
         id: generateEvidenceId(),
         data_uri: normalized.dataUri,
@@ -71,8 +77,8 @@ export function MaintenanceEvidencePicker({
 
       const result = await ImagePicker.launchCameraAsync({
         mediaTypes: ['images'],
-        quality: 0.55,
-        base64: true,
+        quality: 0.9,
+        base64: false,
       });
 
       if (!result.canceled && result.assets?.length) {
@@ -108,8 +114,8 @@ export function MaintenanceEvidencePicker({
 
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
-        quality: 0.55,
-        base64: true,
+        quality: 0.9,
+        base64: false,
         allowsMultipleSelection: remainingSlots > 1,
         selectionLimit: remainingSlots,
       });

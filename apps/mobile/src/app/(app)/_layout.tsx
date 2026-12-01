@@ -1,13 +1,23 @@
 import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { AppTabs } from '@/components/app-tabs';
 import { useAuth } from '@/providers/auth-provider';
+import { useNetworkStatus } from '@/providers/network-provider';
+import { syncAllActiveMachinesForOfflineCache } from '@/services/machines';
 
 export default function AppLayout() {
   const { session, isLoading } = useAuth();
+  const { isOnline } = useNetworkStatus();
+
+  useEffect(() => {
+    if (session && isOnline) {
+      void syncAllActiveMachinesForOfflineCache();
+    }
+  }, [session, isOnline]);
+
   if (isLoading) return null;
   if (!session) return <Redirect href="/(auth)/login" />;
 

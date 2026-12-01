@@ -1,5 +1,5 @@
 const { createHash } = require('node:crypto');
-const { readdirSync, readFileSync, writeFileSync } = require('node:fs');
+const { existsSync, readdirSync, readFileSync, writeFileSync } = require('node:fs');
 const { join, resolve } = require('node:path');
 
 const dist = resolve('dist');
@@ -15,6 +15,7 @@ const files = [
   'index.html',
   ...listFiles('_expo/static').filter((path) => /\.(js|css)$/.test(path)),
   ...listFiles('assets'),
+  ...(existsSync(join(dist, 'wasm')) ? listFiles('wasm') : []),
 ].sort();
 const hash = createHash('sha256');
 for (const path of files) {

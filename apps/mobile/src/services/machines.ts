@@ -38,6 +38,7 @@ interface SignedUrlCacheEntry {
 }
 
 const signedUrlMemoryCache = new Map<string, SignedUrlCacheEntry>();
+let activeCatalogSyncPromise: Promise<void> | null = null;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -610,51 +611,65 @@ function mapRawMachineRow(
  * works 100% offline even for machines that haven't been scrolled into view yet.
  */
 export async function syncAllActiveMachinesForOfflineCache(): Promise<void> {
-  try {
-    const supabase = getSupabase();
-    const { data, error } = await supabase
-      .from('maquina')
-      .select(
-        'id, local_id, categoria_id, codigo_interno, nombre, marca_id, modelo, foto_path, activo, created_at, categoria:categoria_id(id, nombre), marca:marca_id(id, nombre)',
-      )
-      .eq('activo', true)
-      .order('codigo_interno', { ascending: true });
-
-    if (error || !Array.isArray(data)) return;
-
-    const rawRows: Record<string, unknown>[] = [];
-    const machineIds: string[] = [];
-    const photoPaths: (string | null)[] = [];
-
-    for (const row of data) {
-      if (isRecord(row) && typeof row.id === 'string') {
-        rawRows.push(row);
-        machineIds.push(row.id);
-        photoPaths.push(typeof row.foto_path === 'string' ? row.foto_path : null);
-      }
-    }
-
-    const [latestMaintenanceMap, signedUrlsMap] = await Promise.all([
-      fetchLatestMaintenanceByMachine(machineIds),
-      resolveMachinePhotoUrls(photoPaths),
-    ]);
-
-    const catalog: Machine[] = [];
-    for (const row of rawRows) {
-      const mapped = mapRawMachineRow(row, latestMaintenanceMap.get(String(row.id)), signedUrlsMap);
-      if (mapped) {
-        catalog.push(mapped);
-      }
-    }
-
-    const categoryIds = new Set(catalog.map((machine) => machine.categoria_id).filter(Boolean));
-    await Promise.all([
-      AsyncStorage.setItem(MACHINES_CATALOG_CACHE_KEY, JSON.stringify(catalog)),
-      ...Array.from(categoryIds, (categoryId) => fetchActiveChecklistByCategory(categoryId)),
-    ]);
-  } catch (err) {
-    console.warn('Could not pre-sync full machine catalog for offline QR resolution:', err);
+  if (activeCatalogSyncPromise) {
+    return activeCatalogSyncPromise;
   }
+
+  activeCatalogSyncPromise = (async () => {
+    try {
+      const supabase = getSupabase();
+      const { data, error } = await supabase
+        .from('maquina')
+        .select(
+          'id, local_id, categoria_id, codigo_interno, nombre, marca_id, modelo, foto_path, activo, created_at, categoria:categoria_id(id, nombre), marca:marca_id(id, nombre)',
+        )
+        .eq('activo', true)
+        .order('codigo_interno', { ascending: true });
+
+      if (error || !Array.isArray(data)) return;
+
+      const rawRows: Record<string, unknown>[] = [];
+      const machineIds: string[] = [];
+      const photoPaths: (string | null)[] = [];
+
+      for (const row of data) {
+        if (isRecord(row) && typeof row.id === 'string') {
+          rawRows.push(row);
+          machineIds.push(row.id);
+          photoPaths.push(typeof row.foto_path === 'string' ? row.foto_path : null);
+        }
+      }
+
+      const [latestMaintenanceMap, signedUrlsMap] = await Promise.all([
+        fetchLatestMaintenanceByMachine(machineIds),
+        resolveMachinePhotoUrls(photoPaths),
+      ]);
+
+      const catalog: Machine[] = [];
+      for (const row of rawRows) {
+        const mapped = mapRawMachineRow(
+          row,
+          latestMaintenanceMap.get(String(row.id)),
+          signedUrlsMap,
+        );
+        if (mapped) {
+          catalog.push(mapped);
+        }
+      }
+
+      const categoryIds = new Set(catalog.map((machine) => machine.categoria_id).filter(Boolean));
+      await Promise.all([
+        AsyncStorage.setItem(MACHINES_CATALOG_CACHE_KEY, JSON.stringify(catalog)),
+        ...Array.from(categoryIds, (categoryId) => fetchActiveChecklistByCategory(categoryId)),
+      ]);
+    } catch (err) {
+      console.warn('Could not pre-sync full machine catalog for offline QR resolution:', err);
+    } finally {
+      activeCatalogSyncPromise = null;
+    }
+  })();
+
+  return activeCatalogSyncPromise;
 }
 
 async function upsertSingleMachineInCatalogCache(machine: Machine): Promise<void> {
@@ -708,8 +723,38 @@ async function findCachedMachineByUuid(uuid: string): Promise<Machine | null> {
   const catalog = await getCachedMachineCatalog();
   const match = catalog?.find((item) => item.id.toLowerCase() === normalizedTarget);
   if (match) return match;
-  const cachedAll = await getCachedMachines();
-  return cachedAll?.find((item) => item.id.toLowerCase() === normalizedTarget) ?? null;
+
+  try {
+    const keys = (await AsyncStorage.getAllKeys()).filter((key) =>
+      key.startsWith(`${MACHINES_CACHE_KEY}:`),
+    );
+    if (keys.length === 0) return null;
+
+    const entries = await AsyncStorage.multiGet(keys);
+    for (const [, raw] of entries) {
+      if (!raw) continue;
+      try {
+        const parsed: unknown = JSON.parse(raw);
+        if (!Array.isArray(parsed)) continue;
+        for (const item of parsed) {
+          if (
+            isRecord(item) &&
+            typeof item.id === 'string' &&
+            typeof item.nombre === 'string' &&
+            item.id.toLowerCase() === normalizedTarget
+          ) {
+            return item as unknown as Machine;
+          }
+        }
+      } catch {
+        // Ignore malformed cache entries
+      }
+    }
+  } catch (err) {
+    console.warn('Error scanning cached machines by UUID:', err);
+  }
+
+  return null;
 }
 
 /**

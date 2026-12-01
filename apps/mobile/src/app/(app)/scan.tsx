@@ -45,6 +45,7 @@ import { AppHeader } from '@/components/shared/app-header';
 import { useWebSafeArea } from '@/hooks/use-web-safe-area';
 import { useNetworkStatus } from '@/providers/network-provider';
 import { resolveMachineByQrCode, syncAllActiveMachinesForOfflineCache } from '@/services/machines';
+import { prepareWebQrScanner } from '@/services/web-qr-scanner';
 import type { QrMachineResolutionResult } from '@/types/machine';
 
 const SCAN_FRAME_SIZE = 232;
@@ -138,6 +139,7 @@ export default function ScanScreen() {
         return;
       }
 
+      await prepareWebQrScanner();
       if (!isFocusedRef.current) return;
       setIsCameraActive(true);
       return;

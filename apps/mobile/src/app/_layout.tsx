@@ -12,6 +12,7 @@ import { PendingMaintenanceSync } from '@/components/maintenance/pending-mainten
 import { AuthProvider } from '@/providers/auth-provider';
 import { LocalProvider } from '@/providers/local-provider';
 import { NetworkProvider } from '@/providers/network-provider';
+import { prepareWebQrScanner } from '@/services/web-qr-scanner';
 
 LogBox.ignoreLogs(['[Reanimated] Reduced motion setting is enabled on this device']);
 
@@ -153,6 +154,9 @@ export default function RootLayout() {
   useEffect(() => {
     void SplashScreen.hideAsync();
     syncWebStatusBarMeta();
+    if (Platform.OS === 'web') {
+      void prepareWebQrScanner();
+    }
     if (Platform.OS === 'web' && !__DEV__ && 'serviceWorker' in navigator) {
       void navigator.serviceWorker.register('/service-worker.js').catch((error) => {
         console.warn('Could not prepare the web app for offline startup:', error);

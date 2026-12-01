@@ -112,3 +112,36 @@ export async function updatePassword(newPassword: string) {
     throw new Error('No se pudo actualizar la contraseña. Intenta nuevamente.');
   }
 }
+
+export async function changePasswordWithVerification(
+  email: string,
+  currentPassword: string,
+  newPassword: string,
+): Promise<void> {
+  const supabase = getSupabase();
+
+  const { error: verifyError } = await supabase.auth.signInWithPassword({
+    email,
+    password: currentPassword,
+  });
+
+  if (verifyError) {
+    const message = verifyError.message.toLowerCase();
+    if (verifyError.status === 400 || message.includes('invalid login credentials')) {
+      throw new Error('La contraseña actual es incorrecta.');
+    }
+    throw new Error('No se pudo verificar tu contraseña actual. Intenta nuevamente.');
+  }
+
+  const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
+  if (updateError) {
+    const message = updateError.message.toLowerCase();
+    if (message.includes('different from the old password') || message.includes('same_password')) {
+      throw new Error('La nueva contraseña debe ser distinta a la actual.');
+    }
+    if (message.includes('weak')) {
+      throw new Error('La contraseña debe tener al menos 6 caracteres.');
+    }
+    throw new Error('No se pudo actualizar la contraseña. Intenta nuevamente.');
+  }
+}

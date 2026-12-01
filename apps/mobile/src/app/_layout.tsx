@@ -74,15 +74,33 @@ function WebKeyboardViewport() {
     const root = document.getElementById('root');
     if (!root) return;
 
+    const isIOSWebKit =
+      /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
     let keyboardWasOpen = false;
     let blurTimer: ReturnType<typeof setTimeout> | null = null;
 
-    const forceViewportReset = () => {
+    const forceViewportReset = (shouldReflowIOS: boolean) => {
       window.scrollTo(0, 0);
       root.style.setProperty('--keyboard-viewport-top', '0px');
+      if (!isIOSWebKit || !shouldReflowIOS) return;
+
+      const scrollPositions: { el: HTMLElement; top: number; left: number }[] = [];
+      root.querySelectorAll<HTMLElement>('*').forEach((el) => {
+        if (el.scrollTop > 0 || el.scrollLeft > 0) {
+          scrollPositions.push({ el, top: el.scrollTop, left: el.scrollLeft });
+        }
+      });
+
       root.style.display = 'none';
       void root.offsetHeight;
-      root.style.display = 'flex';
+      root.style.display = '';
+
+      scrollPositions.forEach(({ el, top, left }) => {
+        el.scrollTop = top;
+        el.scrollLeft = left;
+      });
     };
 
     const update = () => {
@@ -93,7 +111,7 @@ function WebKeyboardViewport() {
         keyboardWasOpen = true;
       } else if (keyboardWasOpen && viewport.height >= window.innerHeight * 0.85) {
         keyboardWasOpen = false;
-        forceViewportReset();
+        forceViewportReset(true);
       }
     };
 
@@ -103,8 +121,10 @@ function WebKeyboardViewport() {
       blurTimer = setTimeout(() => {
         blurTimer = null;
         if (isEditableElement(document.activeElement)) return;
+        const shouldReflowIOS =
+          keyboardWasOpen || window.scrollY !== 0 || (viewport?.offsetTop ?? 0) !== 0;
         keyboardWasOpen = false;
-        forceViewportReset();
+        forceViewportReset(shouldReflowIOS);
       }, 120);
     };
 
@@ -162,6 +182,14 @@ export default function RootLayout() {
               >
                 <Stack.Screen name="(auth)" options={{ headerShown: false }} />
                 <Stack.Screen name="(app)" options={{ headerShown: false }} />
+                <Stack.Screen
+                  name="account-info"
+                  options={{
+                    headerShown: false,
+                    animation: 'slide_from_right',
+                    contentStyle: { backgroundColor: '#f8fafc' },
+                  }}
+                />
                 <Stack.Screen
                   name="maintenance/[machineId]"
                   options={{

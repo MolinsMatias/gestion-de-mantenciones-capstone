@@ -60,6 +60,7 @@ export default function PerfilScreen() {
         <View className="w-full max-w-md self-center">
           {/* Tarjeta principal de perfil de usuario */}
           <Pressable
+            onPress={() => router.push('/account-info')}
             accessibilityRole="button"
             accessibilityLabel={`${displayName}, ${email}, rol ${role}`}
             accessibilityHint="Ver detalles de la cuenta"
@@ -103,6 +104,7 @@ export default function PerfilScreen() {
           <View className="mt-4 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
             {/* Opción: Información de la cuenta */}
             <Pressable
+              onPress={() => router.push('/account-info')}
               accessibilityRole="button"
               accessibilityLabel="Información de la cuenta: Nombre, correo y contraseña"
               className="min-h-[70px] flex-row items-center gap-3.5 px-4 py-3.5 active:bg-slate-50"
@@ -279,7 +281,7 @@ export default function PerfilScreen() {
           <View
             accessible={true}
             accessibilityRole="summary"
-            accessibilityLabel="Aplicación de Mantención, Versión 1.0.0"
+            accessibilityLabel="Bowling Service App, Versión 1.0.0"
             className="mt-4 flex-row items-start gap-3.5 rounded-2xl border border-slate-200/70 bg-slate-100/90 p-4"
           >
             <View
@@ -292,7 +294,7 @@ export default function PerfilScreen() {
 
             <View className="min-w-0 flex-1">
               <Text className="text-sm font-semibold leading-snug text-slate-900">
-                Aplicación de mantención
+                Bowling Service App
               </Text>
               <Text className="mt-0.5 text-xs font-normal leading-relaxed text-slate-500">
                 Versión 1.0.0

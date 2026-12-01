@@ -114,6 +114,37 @@ export async function clearCachedUserProfile(): Promise<void> {
   }
 }
 
+export interface UpdateUserProfileInput {
+  nombre: string;
+  segundo_nombre: string | null;
+  apellido_paterno: string;
+  apellido_materno: string | null;
+}
+
+const KNOWN_PROFILE_UPDATE_MESSAGES = [
+  'Sesión no válida.',
+  'Completa nombre y apellido paterno. Usa hasta 80 caracteres por campo.',
+  'Tu perfil no está disponible o se encuentra inactivo.',
+];
+
+/**
+ * Updates the authenticated user's personal name fields via a secure Supabase RPC.
+ */
+export async function updateOwnProfile(input: UpdateUserProfileInput): Promise<void> {
+  const supabase = getSupabase();
+  const { error } = await supabase.rpc('actualizar_mi_perfil', {
+    p_nombre: input.nombre.trim(),
+    p_segundo_nombre: input.segundo_nombre?.trim() || null,
+    p_apellido_paterno: input.apellido_paterno.trim(),
+    p_apellido_materno: input.apellido_materno?.trim() || null,
+  });
+
+  if (error) {
+    const knownMessage = KNOWN_PROFILE_UPDATE_MESSAGES.find((msg) => error.message.includes(msg));
+    throw new Error(knownMessage ?? 'No se pudo actualizar tu información. Intenta nuevamente.');
+  }
+}
+
 /**
  * Returns the first name for user greetings with fallbacks.
  */

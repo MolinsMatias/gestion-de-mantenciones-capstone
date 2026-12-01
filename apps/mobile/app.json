@@ -31,6 +31,8 @@
       "backgroundColor": "#07172C",
       "barStyle": "default",
       "display": "standalone",
+      "startUrl": "/",
+      "scope": "/",
       "orientation": "portrait",
       "lang": "es"
     },

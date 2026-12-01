@@ -70,9 +70,14 @@ export default function ScanScreen() {
   const scanLockedRef = useRef(false);
   const isFocusedRef = useRef(false);
   const scanRequestRef = useRef(0);
+  const permissionRef = useRef(permission);
   const [resolutionError, setResolutionError] = useState<string | null>(null);
 
   const laserTranslateY = useSharedValue(12);
+
+  useEffect(() => {
+    permissionRef.current = permission;
+  }, [permission]);
 
   useEffect(() => {
     if (isOnline) {
@@ -101,15 +106,68 @@ export default function ScanScreen() {
     };
   }, []);
 
-  // Desmontar la cámara al salir de la pestaña según recomendación oficial de expo-camera
+  const startCamera = useCallback(async () => {
+    setCameraError(null);
+    triedFallbackFacingRef.current = false;
+    scanRequestRef.current += 1;
+    scanLockedRef.current = false;
+    setResolutionError(null);
+    setScannedData(null);
+    setQrResolution(null);
+    setIsResolvingMachine(false);
+    setIsCameraReady(false);
+
+    if (Platform.OS === 'web') {
+      const isSecure =
+        typeof window !== 'undefined' &&
+        (window.isSecureContext ||
+          window.location.hostname === 'localhost' ||
+          window.location.hostname === '192.168.100.81');
+
+      if (!isSecure) {
+        setCameraError(
+          'El navegador bloquea el acceso a la cámara en conexiones no seguras. Contacta a soporte técnico para buscar una solución.',
+        );
+        return;
+      }
+
+      if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+        setCameraError(
+          'Tu navegador no permite acceder a la cámara en este contexto. Verifica los permisos del sitio o utiliza HTTPS.',
+        );
+        return;
+      }
+
+      if (!isFocusedRef.current) return;
+      setIsCameraActive(true);
+      return;
+    }
+
+    const currentPermission = permissionRef.current;
+    if (
+      currentPermission &&
+      !currentPermission.granted &&
+      currentPermission.canAskAgain === false
+    ) {
+      return;
+    }
+
+    if (!currentPermission?.granted) {
+      const result = await requestPermission();
+      if (!result.granted || !isFocusedRef.current) {
+        return;
+      }
+    }
+
+    if (!isFocusedRef.current) return;
+    setIsCameraActive(true);
+  }, [requestPermission]);
+
+  // Activar la cámara al entrar y desmontarla al salir de la pestaña según recomendación oficial de expo-camera
   useFocusEffect(
     useCallback(() => {
       isFocusedRef.current = true;
-      scanLockedRef.current = false;
-      setScannedData(null);
-      setQrResolution(null);
-      setResolutionError(null);
-      setIsResolvingMachine(false);
+      void startCamera();
       return () => {
         isFocusedRef.current = false;
         scanRequestRef.current += 1;
@@ -117,7 +175,7 @@ export default function ScanScreen() {
         setIsCameraReady(false);
         setIsTorchOn(false);
       };
-    }, []),
+    }, [startCamera]),
   );
 
   const hasCameraPermission = Platform.OS === 'web' ? true : Boolean(permission?.granted);
@@ -163,53 +221,7 @@ export default function ScanScreen() {
       return;
     }
 
-    setCameraError(null);
-    triedFallbackFacingRef.current = false;
-    scanRequestRef.current += 1;
-    scanLockedRef.current = false;
-    setResolutionError(null);
-
-    if (Platform.OS === 'web') {
-      const isSecure =
-        typeof window !== 'undefined' &&
-        (window.isSecureContext ||
-          window.location.hostname === 'localhost' ||
-          window.location.hostname === '192.168.100.81');
-
-      if (!isSecure) {
-        setCameraError(
-          'El navegador bloquea el acceso a la cámara en conexiones no seguras. Contacta a soporte técnico para buscar una solución.',
-        );
-        return;
-      }
-
-      if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
-        setCameraError(
-          'Tu navegador no permite acceder a la cámara en este contexto. Verifica los permisos del sitio o utiliza HTTPS.',
-        );
-        return;
-      }
-
-      setScannedData(null);
-      setQrResolution(null);
-      setIsResolvingMachine(false);
-      setIsCameraReady(false);
-      setIsCameraActive(true);
-      return;
-    }
-
-    if (!permission?.granted) {
-      const result = await requestPermission();
-      if (!result.granted) {
-        return;
-      }
-    }
-
-    setScannedData(null);
-    setQrResolution(null);
-    setIsResolvingMachine(false);
-    setIsCameraReady(false);
-    setIsCameraActive(true);
+    await startCamera();
   };
 
   const handleCameraReady = () => {
@@ -329,15 +341,16 @@ export default function ScanScreen() {
         className="flex-1"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
-          paddingTop: 18,
+          flexGrow: 1,
+          paddingTop: 16,
           paddingBottom: tabScrollPaddingBottom(92),
-          paddingHorizontal: 20,
+          paddingHorizontal: 16,
         }}
       >
-        <View className="w-full max-w-md self-center">
+        <View className="w-full max-w-md flex-1 self-center">
           {/* Visor principal de cámara y marco de escaneo */}
-          <View className="overflow-hidden rounded-3xl bg-[#07172C] shadow-sm">
-            <View className="relative h-[370px] w-full items-center justify-center overflow-hidden bg-[#07172C]">
+          <View className="flex-1 overflow-hidden rounded-3xl bg-[#07172C] shadow-sm">
+            <View className="relative min-h-[300px] w-full flex-1 items-center justify-center overflow-hidden bg-[#07172C]">
               {canRenderCamera ? (
                 <View style={StyleSheet.absoluteFill}>
                   <CameraView

@@ -40,6 +40,13 @@ export interface ItemAnswer {
   observaciones: string;
 }
 
+export interface DraftEvidence {
+  id: string;
+  data_uri: string;
+  mime_type: string;
+  descripcion: string;
+}
+
 export interface MaintenanceDraft {
   mantencion_id: string;
   maquina_id: string;
@@ -55,6 +62,7 @@ export interface MaintenanceDraft {
   detalle_repuestos: string;
   pendientes: string;
   observaciones: string;
+  evidencias?: DraftEvidence[];
 }
 
 export interface SubmitMaintenanceResult {

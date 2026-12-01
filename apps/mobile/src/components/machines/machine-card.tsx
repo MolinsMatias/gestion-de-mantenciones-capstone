@@ -113,7 +113,7 @@ function MachineCardComponent({ machine, onViewDetail, onStartChecklist }: Machi
           style={{ cursor: 'pointer' }}
         >
           <ClipboardCheck size={16} color="#ffffff" strokeWidth={2} />
-          <Text className="text-xs font-semibold text-white">Checklist</Text>
+          <Text className="text-xs font-semibold text-white">Iniciar checklist</Text>
         </Pressable>
       </View>
     </View>

@@ -1,9 +1,13 @@
-import { AlertTriangle, Clock, FileText, Package, Wrench } from 'lucide-react-native';
-import React from 'react';
-import { Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { AlertTriangle, Camera, Clock, FileText, Package, Wrench, X } from 'lucide-react-native';
+import React, { useEffect, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
 import { getMachineStatusConfig } from '@/components/machines/machine-card';
-import type { HistoryRecord } from '@/types/maintenance';
+import { Skeleton } from '@/components/shared/skeleton';
+import { useNetworkStatus } from '@/providers/network-provider';
+import { fetchMaintenanceEvidences } from '@/services/evidences';
+import type { HistoryRecord, MaintenanceEvidenceItem } from '@/types/maintenance';
 
 const TYPE_LABELS = {
   preventiva: 'Preventiva',
@@ -39,6 +43,44 @@ export function InterventionDetailContent({
   record: HistoryRecord;
   localName: string;
 }) {
+  const { isOnline } = useNetworkStatus();
+  const [prevRecordId, setPrevRecordId] = useState(record.id);
+  const [previewItem, setPreviewItem] = useState<MaintenanceEvidenceItem | null>(null);
+  const [evidenceState, setEvidenceState] = useState<{
+    recordId: string | null;
+    items: MaintenanceEvidenceItem[];
+  }>({ recordId: null, items: [] });
+
+  if (record.id !== prevRecordId) {
+    setPrevRecordId(record.id);
+    setPreviewItem(null);
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void fetchMaintenanceEvidences(record.id, {
+      isOnline,
+      pendingEvidences: record.evidencias_locales,
+    })
+      .then((items) => {
+        if (!cancelled) {
+          setEvidenceState({ recordId: record.id, items });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setEvidenceState({ recordId: record.id, items: [] });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [record.id, record.evidencias_locales, isOnline]);
+
+  const isLoadingEvidences = evidenceState.recordId !== record.id;
+  const evidences = evidenceState.recordId === record.id ? evidenceState.items : [];
   const statusInfo = getMachineStatusConfig(record.estado_equipo_final);
   const durationLabel = formatDurationLabel(
     record.iniciada_at,
@@ -173,6 +215,113 @@ export function InterventionDetailContent({
         <Text selectable className="mt-2 text-sm leading-6 text-slate-700">
           {record.observaciones || 'Sin observaciones'}
         </Text>
+      </View>
+
+      {/* Evidencias fotográficas */}
+      <View className="rounded-xl border border-slate-200/80 bg-white p-3.5">
+        <View className="flex-row items-center justify-between gap-2">
+          <View className="flex-row items-center gap-2">
+            <Camera size={15} color="#334155" strokeWidth={2} />
+            <Text className="text-xs font-bold text-slate-800">Evidencias fotográficas</Text>
+          </View>
+          {!isLoadingEvidences && evidences.length > 0 ? (
+            <View className="rounded-md bg-slate-100 px-2 py-0.5">
+              <Text className="text-[11px] font-semibold text-slate-600">{evidences.length}</Text>
+            </View>
+          ) : null}
+        </View>
+
+        {isLoadingEvidences ? (
+          <View className="mt-3">
+            <Skeleton label="Cargando evidencias fotográficas">
+              <View className="flex-row gap-2">
+                <View className="aspect-square flex-1 rounded-xl bg-slate-200" />
+                <View className="aspect-square flex-1 rounded-xl bg-slate-200" />
+                <View className="aspect-square flex-1 rounded-xl bg-slate-200" />
+              </View>
+            </Skeleton>
+          </View>
+        ) : evidences.length === 0 ? (
+          <Text className="mt-2 text-xs text-slate-500">Sin evidencias fotográficas</Text>
+        ) : (
+          <View className="mt-3 gap-3">
+            <View className="flex-row gap-2">
+              {evidences.map((item, index) => (
+                <Pressable
+                  key={item.id}
+                  onPress={() => setPreviewItem((curr) => (curr?.id === item.id ? null : item))}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Ver evidencia fotográfica ${index + 1}`}
+                  className={`aspect-square flex-1 overflow-hidden rounded-xl border bg-slate-100 ${
+                    previewItem?.id === item.id ? 'border-brand-blue border-2' : 'border-slate-200'
+                  }`}
+                  style={{ cursor: 'pointer' }}
+                >
+                  {item.url ? (
+                    <Image
+                      source={item.url}
+                      accessibilityLabel={`Miniatura de evidencia ${index + 1}`}
+                      style={{ width: '100%', height: '100%' }}
+                      contentFit="cover"
+                    />
+                  ) : (
+                    <View className="flex-1 items-center justify-center px-2">
+                      <Camera size={18} color="#94a3b8" strokeWidth={1.8} />
+                      <Text className="mt-1 text-center text-[10px] text-slate-500">
+                        Sin conexión
+                      </Text>
+                    </View>
+                  )}
+                </Pressable>
+              ))}
+            </View>
+
+            {previewItem ? (
+              <View className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <View className="mb-2 flex-row items-center justify-between gap-2">
+                  <Text className="text-xs font-semibold text-slate-700">Vista previa</Text>
+                  <Pressable
+                    onPress={() => setPreviewItem(null)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Cerrar vista previa"
+                    hitSlop={6}
+                    className="min-h-[36px] flex-row items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 active:bg-slate-100"
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <X size={13} color="#475569" strokeWidth={2} />
+                    <Text className="text-[11px] font-semibold text-slate-600">
+                      Cerrar vista previa
+                    </Text>
+                  </Pressable>
+                </View>
+
+                {previewItem.url ? (
+                  <View
+                    className="w-full overflow-hidden rounded-xl bg-slate-200"
+                    style={{ aspectRatio: 4 / 3 }}
+                  >
+                    <Image
+                      source={previewItem.url}
+                      accessibilityLabel={previewItem.descripcion || 'Evidencia fotográfica'}
+                      style={{ width: '100%', height: '100%' }}
+                      contentFit="contain"
+                    />
+                  </View>
+                ) : (
+                  <Text className="text-xs text-slate-500">
+                    Fotografía almacenada en el servidor. Conéctate a internet para visualizarla.
+                  </Text>
+                )}
+
+                {previewItem.descripcion ? (
+                  <Text className="mt-2 text-xs leading-5 text-slate-700">
+                    {previewItem.descripcion}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+          </View>
+        )}
       </View>
     </View>
   );

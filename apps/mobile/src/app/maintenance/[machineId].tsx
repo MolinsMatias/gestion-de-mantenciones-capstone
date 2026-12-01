@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 
 import { MachineOverview } from '@/components/maintenance/machine-overview';
+import { MaintenanceEvidencePicker } from '@/components/maintenance/maintenance-evidence-picker';
 import {
   MaintenanceFeedbackDialog,
   type MaintenanceFeedback,
@@ -37,6 +38,7 @@ import {
 import { fetchMachineById } from '@/services/machines';
 import type {
   Checklist,
+  DraftEvidence,
   FinalMachineStatus,
   ItemAnswer,
   ItemResult,
@@ -44,6 +46,7 @@ import type {
   MaintenanceType,
 } from '@/types/checklist';
 import type { Machine } from '@/types/machine';
+import { MAX_EVIDENCES_PER_MAINTENANCE } from '@/utils/image-evidence';
 
 function generateUuid(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -153,6 +156,7 @@ export default function MaintenanceScreen() {
   const [pendingTasks, setPendingTasks] = useState('');
   const [performedWork, setPerformedWork] = useState('');
   const [generalObservations, setGeneralObservations] = useState('');
+  const [evidences, setEvidences] = useState<DraftEvidence[]>([]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<MaintenanceFeedback | null>(null);
@@ -231,6 +235,11 @@ export default function MaintenanceScreen() {
           setPendingTasks(draft.pendientes || '');
           setPerformedWork(draft.trabajos_realizados || '');
           setGeneralObservations(draft.observaciones || '');
+          setEvidences(
+            Array.isArray(draft.evidencias)
+              ? draft.evidencias.slice(0, MAX_EVIDENCES_PER_MAINTENANCE)
+              : [],
+          );
         } else {
           setStartedAt(new Date().toISOString());
         }
@@ -270,6 +279,7 @@ export default function MaintenanceScreen() {
       detalle_repuestos: partsDetail,
       pendientes: pendingTasks,
       observaciones: generalObservations,
+      evidencias: evidences,
     };
   }, [
     machine,
@@ -284,6 +294,7 @@ export default function MaintenanceScreen() {
     partsDetail,
     pendingTasks,
     generalObservations,
+    evidences,
   ]);
 
   const draftToSaveRef = useRef<MaintenanceDraft | null>(null);
@@ -978,6 +989,28 @@ export default function MaintenanceScreen() {
                       setGeneralObservations(text);
                     }}
                     placeholder="Comentarios adicionales (opcional)"
+                  />
+                  <MaintenanceEvidencePicker
+                    evidences={evidences}
+                    disabled={isSubmitting}
+                    onAdd={(items) => {
+                      setHasUnsavedChanges(true);
+                      setEvidences((prev) =>
+                        [...prev, ...items].slice(0, MAX_EVIDENCES_PER_MAINTENANCE),
+                      );
+                    }}
+                    onRemove={(id) => {
+                      setHasUnsavedChanges(true);
+                      setEvidences((prev) => prev.filter((item) => item.id !== id));
+                    }}
+                    onUpdateDescription={(id, description) => {
+                      setHasUnsavedChanges(true);
+                      setEvidences((prev) =>
+                        prev.map((item) =>
+                          item.id === id ? { ...item, descripcion: description } : item,
+                        ),
+                      );
+                    }}
                   />
                 </View>
               ) : null}

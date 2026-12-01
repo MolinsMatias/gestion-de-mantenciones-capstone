@@ -61,6 +61,7 @@ export async function readPendingHistory(query: HistoryQuery): Promise<HistoryRe
         detalle_repuestos: draft.requiere_repuestos ? draft.detalle_repuestos : null,
         pendientes: draft.pendientes,
         observaciones: draft.observaciones,
+        evidencias_locales: draft.evidencias?.length ? draft.evidencias : undefined,
       };
     }),
   );
@@ -179,6 +180,7 @@ async function readPendingHistoryForMachine(
       detalle_repuestos: draft.requiere_repuestos ? draft.detalle_repuestos : null,
       pendientes: draft.pendientes,
       observaciones: draft.observaciones,
+      evidencias_locales: draft.evidencias?.length ? draft.evidencias : undefined,
     }));
 }
 

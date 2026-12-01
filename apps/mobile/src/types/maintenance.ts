@@ -1,4 +1,13 @@
-import type { MaintenanceType, FinalMachineStatus } from '@/types/checklist';
+import type { DraftEvidence, MaintenanceType, FinalMachineStatus } from '@/types/checklist';
+
+export interface MaintenanceEvidenceItem {
+  id: string;
+  url: string | null;
+  archivo_path: string | null;
+  descripcion: string | null;
+  created_at: string | null;
+  local_only?: boolean;
+}
 
 export interface MaintenanceItem {
   id: string;
@@ -24,6 +33,7 @@ export interface HistoryRecord extends MaintenanceItem {
   detalle_repuestos: string | null;
   pendientes: string | null;
   observaciones: string | null;
+  evidencias_locales?: DraftEvidence[];
 }
 export interface HistoryQuery {
   userId: string;

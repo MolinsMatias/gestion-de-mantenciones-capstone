@@ -53,6 +53,13 @@
         }
       ],
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Permitir a $(PRODUCT_NAME) acceder a tus fotos para adjuntar evidencias de mantención.",
+          "cameraPermission": "Permitir a $(PRODUCT_NAME) usar la cámara para tomar fotografías de evidencia de mantención."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#208AEF",

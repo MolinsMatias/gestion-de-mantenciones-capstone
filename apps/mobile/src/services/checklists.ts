@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { uploadMaintenanceEvidences } from '@/services/evidences';
 import { getSupabase } from '@/services/supabase';
 import type {
   Checklist,
@@ -305,6 +306,10 @@ async function sendMaintenance(
     if (itemsError) {
       throw new Error(`Error al guardar respuestas: ${itemsError.message}`);
     }
+  }
+
+  if (draft.evidencias?.length) {
+    await uploadMaintenanceEvidences(draft.mantencion_id, technicianId, draft.evidencias);
   }
 
   const { error: rpcError } = await supabase.rpc('submit_maintenance', {

@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { readPendingMaintenances } from '@/services/checklists';
 import { fetchMachineById } from '@/services/machines';
 import { getSupabase } from '@/services/supabase';
+import type { Machine } from '@/types/machine';
 import type {
   MaintenanceItem,
   HistoryRecord,
@@ -11,7 +12,7 @@ import type {
 
 export const HISTORY_PAGE_SIZE = 20;
 const cacheKey = (query: HistoryQuery) =>
-  `@bowling_services/history/v1/${encodeURIComponent(JSON.stringify(query))}`;
+  `@bowling_services/history/v2/${encodeURIComponent(JSON.stringify(query))}`;
 const normalizeSearch = (value: string) => value.replace(/[^\p{L}\p{N}\s-]/gu, ' ').trim();
 
 const formatHistoryDate = (date: string) =>
@@ -42,6 +43,7 @@ export async function readPendingHistory(query: HistoryQuery): Promise<HistoryRe
         return null;
       return {
         id: draft.mantencion_id,
+        maquina_id: draft.maquina_id,
         titulo: title,
         codigo_interno: code,
         categoria: machine?.categoryName ?? cached?.categoria.nombre ?? 'Sin categoría',
@@ -82,7 +84,7 @@ export async function fetchHistoryPage(query: HistoryQuery, offset = 0): Promise
     .from('mantencion')
     .select(
       `
-    id, tipo, estado, iniciada_at, finalizada_at, enviada_at, trabajos_realizados,
+    id, maquina_id, tipo, estado, iniciada_at, finalizada_at, enviada_at, trabajos_realizados,
     estado_equipo_final, requiere_repuestos, detalle_repuestos, pendientes, observaciones,
     maquina:maquina!inner(nombre, codigo_interno, categoria_id, categoria:categoria_maquina(nombre))
   `,
@@ -137,4 +139,137 @@ export async function fetchHistoryPage(query: HistoryQuery, offset = 0): Promise
     }
   }
   return result;
+}
+
+export interface MachineHistoryResult {
+  items: HistoryRecord[];
+  isFromCache: boolean;
+  error?: string;
+}
+
+const machineHistoryCacheKey = (machineId: string) =>
+  `@bowling_services/machine_history/v1/${machineId.toLowerCase()}`;
+
+async function readPendingHistoryForMachine(
+  machine: Machine,
+  userId?: string,
+): Promise<HistoryRecord[]> {
+  if (!userId) return [];
+  const pending = await readPendingMaintenances(userId);
+  return pending
+    .filter(({ draft }) => draft.maquina_id.toLowerCase() === machine.id.toLowerCase())
+    .sort((a, b) => Date.parse(b.finalizedAt) - Date.parse(a.finalizedAt))
+    .map(({ draft, finalizedAt }) => ({
+      id: draft.mantencion_id,
+      maquina_id: machine.id,
+      titulo: machine.nombre,
+      codigo_interno: machine.codigo_interno,
+      categoria: machine.categoria.nombre,
+      ubicacion: '',
+      etiqueta_tiempo: formatHistoryDate(finalizedAt),
+      tipo_icono: 'wrench',
+      tipo: draft.tipo,
+      iniciada_at: draft.iniciada_at,
+      finalizada_at: finalizedAt,
+      enviada_at: null,
+      pendiente_envio: true,
+      trabajos_realizados: draft.trabajos_realizados,
+      estado_equipo_final: draft.estado_equipo_final,
+      requiere_repuestos: draft.requiere_repuestos,
+      detalle_repuestos: draft.requiere_repuestos ? draft.detalle_repuestos : null,
+      pendientes: draft.pendientes,
+      observaciones: draft.observaciones,
+    }));
+}
+
+async function readMachineHistoryCache(machineId: string): Promise<HistoryRecord[]> {
+  try {
+    const raw = await AsyncStorage.getItem(machineHistoryCacheKey(machineId));
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as HistoryRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function mergeMachineHistory(
+  pendingItems: HistoryRecord[],
+  storedItems: HistoryRecord[],
+): HistoryRecord[] {
+  const seenIds = new Set<string>();
+  const merged: HistoryRecord[] = [];
+  for (const item of [...pendingItems, ...storedItems]) {
+    if (!seenIds.has(item.id)) {
+      seenIds.add(item.id);
+      merged.push(item);
+    }
+  }
+  return merged;
+}
+
+export async function fetchMachineMaintenanceHistory(
+  machine: Machine,
+  options?: { userId?: string; preferOffline?: boolean },
+): Promise<MachineHistoryResult> {
+  const pendingItems = await readPendingHistoryForMachine(machine, options?.userId);
+
+  if (options?.preferOffline) {
+    const cachedItems = await readMachineHistoryCache(machine.id);
+    return {
+      items: mergeMachineHistory(pendingItems, cachedItems),
+      isFromCache: true,
+    };
+  }
+
+  try {
+    const { data, error } = await getSupabase()
+      .from('mantencion')
+      .select(
+        'id, maquina_id, tipo, estado, iniciada_at, finalizada_at, enviada_at, trabajos_realizados, estado_equipo_final, requiere_repuestos, detalle_repuestos, pendientes, observaciones',
+      )
+      .eq('maquina_id', machine.id)
+      .eq('estado', 'enviada')
+      .order('finalizada_at', { ascending: false })
+      .order('id', { ascending: false })
+      .limit(50);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    const remoteItems = (data ?? []).map((raw): HistoryRecord => {
+      const row = raw as unknown as Omit<HistoryRecord, keyof MaintenanceItem> & {
+        id: string;
+        estado_equipo_final: HistoryRecord['estado_equipo_final'];
+      };
+      return {
+        ...row,
+        titulo: machine.nombre,
+        categoria: machine.categoria.nombre,
+        codigo_interno: machine.codigo_interno,
+        ubicacion: '',
+        etiqueta_tiempo: formatHistoryDate(row.finalizada_at ?? row.enviada_at ?? row.iniciada_at),
+        tipo_icono: 'completed',
+      };
+    });
+
+    try {
+      await AsyncStorage.setItem(machineHistoryCacheKey(machine.id), JSON.stringify(remoteItems));
+    } catch {
+      /* La lectura del servidor sigue siendo válida si falla la caché. */
+    }
+
+    return {
+      items: mergeMachineHistory(pendingItems, remoteItems),
+      isFromCache: false,
+    };
+  } catch {
+    const cachedItems = await readMachineHistoryCache(machine.id);
+    return {
+      items: mergeMachineHistory(pendingItems, cachedItems),
+      isFromCache: true,
+      error: 'No se pudo actualizar el historial del equipo.',
+    };
+  }
 }

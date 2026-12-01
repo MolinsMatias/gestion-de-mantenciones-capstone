@@ -25,7 +25,7 @@ export function MachineOverviewSkeleton() {
       <View className="h-6 w-3/4 rounded-md bg-slate-200" />
       <View className="mb-2 mt-2 h-5 w-32 rounded-md bg-slate-200" />
       <View className="mt-2 flex-row flex-wrap">
-        {Array.from({ length: 7 }, (_, index) => (
+        {Array.from({ length: 8 }, (_, index) => (
           <View key={index} className="min-w-[140px] flex-1 basis-1/2 py-3 pr-3">
             <View className="mb-2 h-3 w-20 rounded bg-slate-200" />
             <View className="h-5 w-4/5 rounded bg-slate-200" />
@@ -53,6 +53,7 @@ function MachineOverviewContent({ machine }: { machine: Machine }) {
     ['Código del equipo', machine.codigo_interno],
     ['Categoría', machine.categoria.nombre],
     ['Marca', machine.marca?.nombre ?? 'Sin marca registrada'],
+    ['Modelo', machine.modelo ?? 'Sin modelo registrado'],
     ['Local', local?.nombre ?? 'Local no disponible'],
     ['Dirección', local?.direccion ?? 'Dirección no disponible'],
     ['Última mantención', lastMaintenance],

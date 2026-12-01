@@ -12,6 +12,7 @@ export interface MaintenanceItem {
 }
 
 export interface HistoryRecord extends MaintenanceItem {
+  maquina_id?: string;
   codigo_interno: string;
   tipo: MaintenanceType;
   iniciada_at: string;

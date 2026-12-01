@@ -53,7 +53,7 @@ export function MachineCardSkeletonList({ count = 6 }: MachineCardSkeletonProps)
           key={index}
           accessible={false}
           importantForAccessibility="no-hide-descendants"
-          className="rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm"
+          className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm"
         >
           <Animated.View style={animatedStyle}>
             <View className="flex-row items-center">
@@ -70,11 +70,12 @@ export function MachineCardSkeletonList({ count = 6 }: MachineCardSkeletonProps)
                   <View className="h-3 w-24 rounded-md bg-slate-200" />
                 </View>
               </View>
+            </View>
 
-              {/* Indicador derecho skeleton */}
-              <View className="ml-2 pl-1">
-                <View className="h-5 w-5 rounded-md bg-slate-200/70" />
-              </View>
+            {/* Botones de acción skeleton */}
+            <View className="mt-3 flex-row gap-2.5 border-t border-slate-100 pt-3">
+              <View className="h-11 flex-1 rounded-xl bg-slate-100" />
+              <View className="h-11 flex-1 rounded-xl bg-slate-200" />
             </View>
           </Animated.View>
         </View>

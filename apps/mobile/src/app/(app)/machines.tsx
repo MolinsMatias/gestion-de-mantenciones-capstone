@@ -3,7 +3,6 @@ import { AlertCircle, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-rea
 import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Platform,
   Pressable,
@@ -15,8 +14,9 @@ import {
   type ListRenderItemInfo,
 } from 'react-native';
 
-import { getMachineStatusConfig, MachineCard } from '@/components/machines/machine-card';
+import { MachineCard } from '@/components/machines/machine-card';
 import { MachineCardSkeletonList } from '@/components/machines/machine-card-skeleton';
+import { MachineDetailDialog } from '@/components/machines/machine-detail-dialog';
 import { AppHeader } from '@/components/shared/app-header';
 import { useMachines } from '@/hooks/use-machines';
 import { useWebPullToRefresh } from '@/hooks/use-web-pull-to-refresh';
@@ -42,6 +42,7 @@ export default function MachinesScreen() {
   const [selectedCategory, setSelectedCategory] = useState<string>('Todos');
   const [statusFilter, setStatusFilter] = useState<MachineStatusFilter>('all');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [detailMachine, setDetailMachine] = useState<Machine | null>(null);
 
   const {
     machines,
@@ -77,39 +78,17 @@ export default function MachinesScreen() {
     [router],
   );
 
-  const handleSelectMachine = useCallback(
-    (machine: Machine) => {
-      if (Platform.OS === 'web') {
-        handleOpenMaintenance(machine);
-        return;
-      }
-      const statusLabel = getMachineStatusConfig(machine.estado_equipo).label;
-      const brandModel = [machine.marca?.nombre, machine.modelo].filter(Boolean).join(' · ');
-
-      Alert.alert(
-        machine.nombre,
-        `Código: ${machine.codigo_interno}\nCategoría: ${machine.categoria.nombre}${
-          brandModel ? `\nEquipo: ${brandModel}` : ''
-        }\nEstado actual: ${statusLabel}`,
-        [
-          { text: 'Cancelar', style: 'cancel' },
-          {
-            text: `Iniciar mantención (${machine.categoria.nombre})`,
-            onPress: () => handleOpenMaintenance(machine),
-          },
-        ],
-      );
-    },
-    [handleOpenMaintenance],
-  );
-
   const renderMachineItem = useCallback(
     ({ item }: ListRenderItemInfo<Machine>) => (
       <View className="w-full max-w-xl self-center px-4 pb-3">
-        <MachineCard machine={item} onPress={handleSelectMachine} />
+        <MachineCard
+          machine={item}
+          onViewDetail={setDetailMachine}
+          onStartChecklist={handleOpenMaintenance}
+        />
       </View>
     ),
-    [handleSelectMachine],
+    [handleOpenMaintenance],
   );
 
   const keyExtractor = useCallback((item: Machine) => item.id, []);
@@ -380,6 +359,15 @@ export default function MachinesScreen() {
           }
         />
       </View>
+
+      <MachineDetailDialog
+        machine={detailMachine}
+        onClose={() => setDetailMachine(null)}
+        onStartChecklist={(machine) => {
+          setDetailMachine(null);
+          handleOpenMaintenance(machine);
+        }}
+      />
     </View>
   );
 }

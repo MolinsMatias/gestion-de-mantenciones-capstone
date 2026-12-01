@@ -13,6 +13,11 @@ export default function Root({ children }: PropsWithChildren) {
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+        <title>Bowling Services</title>
+        <meta
+          name="description"
+          content="Gestión técnica de mantenciones de maquinaria para Bowling Services"
+        />
         {/* El fondo cubre las áreas seguras; el contenido gestiona sus propios insets. Bloquea el zoom y superpone el teclado virtual sobre el visualViewport sin redimensionar el layout en móviles/PWA. */}
         <meta
           name="viewport"
@@ -23,13 +28,16 @@ export default function Root({ children }: PropsWithChildren) {
         <link rel="manifest" href="/manifest.json" />
 
         {/* Metadatos PWA para Android / Chrome */}
+        <meta name="color-scheme" content="dark" />
         <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="theme-color" content="#07172C" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#07172C" media="(prefers-color-scheme: dark)" />
         <meta name="theme-color" content="#07172C" />
 
         {/* Metadatos PWA para iOS Safari (Añadir a pantalla de inicio) */}
         <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="#07172C" />
-        <meta name="apple-mobile-web-app-title" content="BowlingServices" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <meta name="apple-mobile-web-app-title" content="Bowling Services" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
         <link rel="apple-touch-icon-precomposed" href="/apple-touch-icon-precomposed.png" />
@@ -38,15 +46,36 @@ export default function Root({ children }: PropsWithChildren) {
 
         <ScrollViewStyleReset />
 
-        {/* Estilos web para altura 100% y comportamiento nativo móvil */}
+        {/* Estilos web para altura completa y comportamiento nativo móvil */}
         <style dangerouslySetInnerHTML={{ __html: responsivePWAStyles }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <div
+          id="ios-status-bar-fill"
+          aria-hidden="true"
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 'env(safe-area-inset-top, 0px)',
+            backgroundColor: '#07172C',
+            zIndex: 99999,
+            pointerEvents: 'none',
+          }}
+        />
+        {children}
+      </body>
     </html>
   );
 }
 
 const responsivePWAStyles = `
+:root {
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+}
+
 /* Usa la fuente del sistema sin descargar ni depender de fuentes personalizadas. */
 html, body, #root, [dir="auto"], input, textarea, button, select {
   font-family: -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
@@ -58,36 +87,38 @@ html, body, #root, [dir="auto"], input, textarea, button, select {
   touch-action: manipulation;
 }
 
-/* El documento aporta un fondo de respaldo; cada pantalla pinta sus propias áreas.
-   Usamos 100dvh sin position:fixed ni 100vh en body para que la PWA instalada respete
-   las barras del sistema sin desbordar por debajo (evitando cortar el tab bar inferior)
-   y que con interactive-widget=resizes-visual el documento conserve su altura. */
+/* El documento usa color-scheme oscuro y position: fixed; inset: 0 (sobrescribiendo
+   ScrollViewStyleReset) para que en iOS PWA standalone con status-bar-style="default"
+   la barra de estado permanezca oscura con texto blanco y el viewport llegue al borde inferior. */
 html, body {
-  height: 100%;
-  height: 100dvh;
+  position: fixed;
+  inset: 0;
   width: 100%;
+  height: auto !important;
   margin: 0;
   padding: 0;
-  background-color: #f8fafc;
-  background-image: linear-gradient(#07172C, #07172C);
-  background-repeat: no-repeat;
-  background-size: 100% env(safe-area-inset-top, 0px);
+  color-scheme: dark;
+  background-color: #07172C !important;
   overflow: hidden;
-  overscroll-behavior-y: none;
-  overscroll-behavior-x: none;
+  overscroll-behavior: none;
 }
 
 #root {
   /* Sigue el viewport disponible; el scroll y los insets viven dentro de Expo. */
   position: fixed;
   top: var(--keyboard-viewport-top, 0px);
-  inset-inline: 0;
-  height: 100%;
-  height: 100dvh;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: auto !important;
   min-height: 0;
   display: flex;
   flex-direction: column;
+  flex: 1;
+  color-scheme: light;
   background-color: #f8fafc;
+  overflow: hidden;
 }
 
 /* Evitar selección accidental de textos como en app nativa */

@@ -29,7 +29,7 @@
       "description": "Gestión técnica de mantenciones de maquinaria para Bowling Services",
       "themeColor": "#07172C",
       "backgroundColor": "#07172C",
-      "barStyle": "black-translucent",
+      "barStyle": "default",
       "display": "standalone",
       "orientation": "portrait",
       "lang": "es"

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useWebSafeArea } from '@/hooks/use-web-safe-area';
 import { useAuth } from '@/providers/auth-provider';
 import { useNetworkStatus } from '@/providers/network-provider';
 import { getGreetingName } from '@/services/user';
@@ -47,7 +47,7 @@ export function AppHeader({
   children,
   className = '',
 }: AppHeaderProps) {
-  const insets = useSafeAreaInsets();
+  const { headerPaddingTop } = useWebSafeArea();
   const { session, profile } = useAuth();
   const { isOnline } = useNetworkStatus();
 
@@ -60,7 +60,7 @@ export function AppHeader({
   return (
     <View
       className={`rounded-b-[28px] bg-[#07172C] pb-7 shadow-md ${className}`}
-      style={{ paddingTop: Math.max(insets.top + 10, 24) }}
+      style={{ paddingTop: headerPaddingTop }}
     >
       <View className="w-full max-w-xl flex-row items-center justify-between self-center px-5">
         {leadingElement ? <View className="mr-3">{leadingElement}</View> : null}

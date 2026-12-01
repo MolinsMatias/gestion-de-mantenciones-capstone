@@ -14,13 +14,13 @@ import {
   View,
   type ListRenderItemInfo,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getMachineStatusConfig, MachineCard } from '@/components/machines/machine-card';
 import { MachineCardSkeletonList } from '@/components/machines/machine-card-skeleton';
 import { AppHeader } from '@/components/shared/app-header';
 import { useMachines } from '@/hooks/use-machines';
 import { useWebPullToRefresh } from '@/hooks/use-web-pull-to-refresh';
+import { useWebSafeArea } from '@/hooks/use-web-safe-area';
 import { useLocals } from '@/providers/local-provider';
 import { useNetworkStatus } from '@/providers/network-provider';
 import type { Machine, MachineStatusFilter } from '@/types/machine';
@@ -33,7 +33,7 @@ const STATUS_FILTER_OPTIONS: { value: MachineStatusFilter; label: string }[] = [
 ];
 
 export default function MachinesScreen() {
-  const insets = useSafeAreaInsets();
+  const { tabScrollPaddingBottom } = useWebSafeArea();
   const router = useRouter();
   const { activeLocal } = useLocals();
   const { isOnline } = useNetworkStatus();
@@ -319,7 +319,7 @@ export default function MachinesScreen() {
           }
           contentContainerStyle={{
             paddingTop: 12,
-            paddingBottom: Math.max(insets.bottom, 16) + 92,
+            paddingBottom: tabScrollPaddingBottom(92),
           }}
           ListHeaderComponent={
             error && machines.length > 0 ? (

@@ -1,7 +1,8 @@
 import { ArrowLeft, ArrowRight, Send } from 'lucide-react-native';
 import React from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useWebSafeArea } from '@/hooks/use-web-safe-area';
 
 interface MaintenanceFooterProps {
   helperText: string;
@@ -22,10 +23,10 @@ export function MaintenanceFooter({
   isSubmitting = false,
   isLastStep = false,
 }: MaintenanceFooterProps) {
-  const insets = useSafeAreaInsets();
+  const { footerPaddingBottom } = useWebSafeArea();
   return (
     <View
-      style={{ paddingBottom: Math.max(insets.bottom, 16) }}
+      style={{ paddingBottom: footerPaddingBottom }}
       className="border-t border-slate-200 bg-white px-5 pt-3"
     >
       <View className="w-full max-w-xl self-center">

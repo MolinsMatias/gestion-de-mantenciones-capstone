@@ -11,12 +11,12 @@ import {
   View,
 } from 'react-native';
 import { RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppHeader } from '@/components/shared/app-header';
 import { MaintenanceCard } from '@/components/maintenance/maintenance-card';
 import { HistoryDetailDialog } from '@/components/maintenance/history-detail-dialog';
 import { useMaintenanceHistory } from '@/hooks/use-maintenance-history';
 import { useWebPullToRefresh } from '@/hooks/use-web-pull-to-refresh';
+import { useWebSafeArea } from '@/hooks/use-web-safe-area';
 import { useAuth } from '@/providers/auth-provider';
 import { useLocals } from '@/providers/local-provider';
 import { useNetworkStatus } from '@/providers/network-provider';
@@ -32,7 +32,7 @@ const TYPES = [
 ] as const;
 
 export default function HistoryScreen() {
-  const insets = useSafeAreaInsets();
+  const { tabScrollPaddingBottom } = useWebSafeArea();
   const { session } = useAuth();
   const { activeLocal } = useLocals();
   const { isOnline } = useNetworkStatus();
@@ -275,7 +275,7 @@ export default function HistoryScreen() {
           }
           contentContainerStyle={{
             paddingTop: 12,
-            paddingBottom: Math.max(insets.bottom, 16) + 92,
+            paddingBottom: tabScrollPaddingBottom(92),
           }}
           ListHeaderComponent={
             error && cached ? (

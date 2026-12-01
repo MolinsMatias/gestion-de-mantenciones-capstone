@@ -4,7 +4,6 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { AlertCircle, AlertTriangle, Check, MapPin, Plus } from 'lucide-react-native';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   TodayMaintenanceHeader,
@@ -13,6 +12,7 @@ import {
 } from '@/components/maintenance/today-maintenance-log';
 import { LocalBottomSheet } from '@/components/local/local-bottom-sheet';
 import { AppHeader } from '@/components/shared/app-header';
+import { useWebSafeArea } from '@/hooks/use-web-safe-area';
 import { useNetworkStatus } from '@/providers/network-provider';
 import { useLocals } from '@/providers/local-provider';
 import { syncAllActiveMachinesForOfflineCache } from '@/services/machines';
@@ -20,7 +20,7 @@ import { syncAllActiveMachinesForOfflineCache } from '@/services/machines';
 const bowlingBg = require('@/assets/images/bowling-bg.jpg');
 
 export default function HomeScreen() {
-  const insets = useSafeAreaInsets();
+  const { tabScrollPaddingBottom } = useWebSafeArea();
   const router = useRouter();
 
   const handleNewIntervention = () => {
@@ -147,7 +147,7 @@ export default function HomeScreen() {
         stickyHeaderIndices={[1]}
         contentContainerStyle={{
           paddingTop: 16,
-          paddingBottom: Math.max(insets.bottom, 16) + 84,
+          paddingBottom: tabScrollPaddingBottom(84),
         }}
       >
         <View className="w-full max-w-xl flex-col gap-4 self-center px-4 pb-3">

@@ -1,11 +1,11 @@
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { Blocks, House, QrCode, User, ClipboardList, type LucideIcon } from 'lucide-react-native';
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Platform, Pressable, Text, View } from 'react-native';
 
 import { BrandColors } from '@/constants/theme';
 import { useIsKeyboardVisible } from '@/hooks/use-keyboard-offset';
+import { useWebSafeArea } from '@/hooks/use-web-safe-area';
 
 interface TabItem {
   label: string;
@@ -50,7 +50,7 @@ const shadowPrimary = {
  * El estado activo se identifica mediante el cambio de color al azul institucional.
  */
 export function AppTabs({ state, navigation }: BottomTabBarProps) {
-  const insets = useSafeAreaInsets();
+  const { tabBarPaddingBottom } = useWebSafeArea();
   const isKeyboardVisible = useIsKeyboardVisible();
 
   if (isKeyboardVisible) {
@@ -72,11 +72,18 @@ export function AppTabs({ state, navigation }: BottomTabBarProps) {
     // La zona transparente sobre la barra aloja la parte elevada del botón central sin crear un hueco oscuro en las esquinas redondeadas.
     <View
       pointerEvents="box-none"
-      style={{ position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'visible' }}
+      style={{
+        position: Platform.OS === 'web' ? ('fixed' as unknown as 'absolute') : 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 0,
+        zIndex: 50,
+        overflow: 'visible',
+      }}
     >
       <View
         className="rounded-t-[28px] bg-white"
-        style={[{ paddingBottom: Math.max(insets.bottom, 8) }, shadowBar]}
+        style={[{ paddingBottom: tabBarPaddingBottom }, shadowBar]}
       >
         <View
           accessibilityRole="tablist"

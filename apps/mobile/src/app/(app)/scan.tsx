@@ -40,9 +40,9 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '@/components/shared/app-header';
+import { useWebSafeArea } from '@/hooks/use-web-safe-area';
 import { useNetworkStatus } from '@/providers/network-provider';
 import { resolveMachineByQrCode, syncAllActiveMachinesForOfflineCache } from '@/services/machines';
 import type { QrMachineResolutionResult } from '@/types/machine';
@@ -52,7 +52,7 @@ const LASER_MAX_TRANSLATE = SCAN_FRAME_SIZE - 12;
 
 export default function ScanScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const { tabScrollPaddingBottom } = useWebSafeArea();
   const cameraRef = useRef<CameraView>(null);
   const [permission, requestPermission] = useCameraPermissions();
   const { isOnline } = useNetworkStatus();
@@ -330,7 +330,7 @@ export default function ScanScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingTop: 18,
-          paddingBottom: Math.max(insets.bottom, 16) + 92,
+          paddingBottom: tabScrollPaddingBottom(92),
           paddingHorizontal: 20,
         }}
       >

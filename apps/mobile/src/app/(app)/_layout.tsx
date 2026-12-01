@@ -1,6 +1,7 @@
 import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import React from 'react';
+import { Platform } from 'react-native';
 
 import { AppTabs } from '@/components/app-tabs';
 import { useAuth } from '@/providers/auth-provider';
@@ -23,6 +24,7 @@ export default function AppLayout() {
           bottom: 0,
           left: 0,
           right: 0,
+          height: Platform.OS === 'web' ? 0 : undefined,
           elevation: 0,
           borderTopWidth: 0,
           backgroundColor: 'transparent',

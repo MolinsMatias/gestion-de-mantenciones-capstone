@@ -2,15 +2,15 @@ import { useRouter } from 'expo-router';
 import { Bell, ChevronRight, CircleHelp, LogOut, User, Wrench } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '@/components/shared/app-header';
+import { useWebSafeArea } from '@/hooks/use-web-safe-area';
 import { useAuth } from '@/providers/auth-provider';
 import { signOut } from '@/services/auth';
 import { getDisplayName, getRoleName, getUserInitials } from '@/services/user';
 
 export default function PerfilScreen() {
-  const insets = useSafeAreaInsets();
+  const { tabScrollPaddingBottom } = useWebSafeArea();
   const router = useRouter();
   const { session, profile, refreshProfile } = useAuth();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -53,7 +53,7 @@ export default function PerfilScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingTop: 16,
-          paddingBottom: Math.max(insets.bottom, 16) + 84,
+          paddingBottom: tabScrollPaddingBottom(84),
           paddingHorizontal: 20,
         }}
       >

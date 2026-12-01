@@ -38,8 +38,8 @@ const AppDarkTheme: Theme = {
 function syncWebStatusBarMeta(): void {
   if (Platform.OS !== 'web' || typeof document === 'undefined') return;
 
-  const ensureMeta = (name: string, content: string) => {
-    let meta = document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`);
+  const ensureMeta = (selector: string, name: string, content: string) => {
+    let meta = document.querySelector<HTMLMetaElement>(selector);
     if (!meta) {
       meta = document.createElement('meta');
       meta.setAttribute('name', name);
@@ -48,29 +48,76 @@ function syncWebStatusBarMeta(): void {
     meta.setAttribute('content', content);
   };
 
-  ensureMeta('theme-color', HEADER_STATUS_BAR_COLOR);
-  ensureMeta('apple-mobile-web-app-capable', 'yes');
-  ensureMeta('apple-mobile-web-app-status-bar-style', 'black-translucent');
+  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
+    meta.setAttribute('content', HEADER_STATUS_BAR_COLOR);
+  });
+  ensureMeta('meta[name="theme-color"]:not([media])', 'theme-color', HEADER_STATUS_BAR_COLOR);
+  ensureMeta('meta[name="apple-mobile-web-app-capable"]', 'apple-mobile-web-app-capable', 'yes');
+  ensureMeta(
+    'meta[name="apple-mobile-web-app-status-bar-style"]',
+    'apple-mobile-web-app-status-bar-style',
+    'default',
+  );
+}
+
+function isEditableElement(el: Element | null): boolean {
+  if (!el) return false;
+  const tag = el.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  return (el as HTMLElement).isContentEditable === true;
 }
 
 function WebKeyboardViewport() {
   useLayoutEffect(() => {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
     const viewport = window.visualViewport;
     const root = document.getElementById('root');
-    if (!viewport || !root) return;
+    if (!root) return;
+
+    let keyboardWasOpen = false;
+    let blurTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const forceViewportReset = () => {
+      window.scrollTo(0, 0);
+      root.style.setProperty('--keyboard-viewport-top', '0px');
+      root.style.display = 'none';
+      void root.offsetHeight;
+      root.style.display = 'flex';
+    };
 
     const update = () => {
+      if (!viewport) return;
       root.style.setProperty('--keyboard-viewport-top', `${viewport.offsetTop}px`);
       root.style.setProperty('--keyboard-viewport-height', `${viewport.height}px`);
+      if (viewport.height < window.innerHeight * 0.85) {
+        keyboardWasOpen = true;
+      } else if (keyboardWasOpen && viewport.height >= window.innerHeight * 0.85) {
+        keyboardWasOpen = false;
+        forceViewportReset();
+      }
+    };
+
+    const handleFocusOut = (event: FocusEvent) => {
+      if (!isEditableElement(event.target instanceof Element ? event.target : null)) return;
+      if (blurTimer !== null) clearTimeout(blurTimer);
+      blurTimer = setTimeout(() => {
+        blurTimer = null;
+        if (isEditableElement(document.activeElement)) return;
+        keyboardWasOpen = false;
+        forceViewportReset();
+      }, 120);
     };
 
     update();
-    viewport.addEventListener('resize', update);
-    viewport.addEventListener('scroll', update);
+    viewport?.addEventListener('resize', update);
+    viewport?.addEventListener('scroll', update);
+    document.addEventListener('focusout', handleFocusOut);
 
     return () => {
-      viewport.removeEventListener('resize', update);
-      viewport.removeEventListener('scroll', update);
+      if (blurTimer !== null) clearTimeout(blurTimer);
+      viewport?.removeEventListener('resize', update);
+      viewport?.removeEventListener('scroll', update);
+      document.removeEventListener('focusout', handleFocusOut);
       root.style.removeProperty('--keyboard-viewport-top');
       root.style.removeProperty('--keyboard-viewport-height');
     };

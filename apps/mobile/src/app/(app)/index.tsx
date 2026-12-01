@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useFocusEffect, useRouter } from 'expo-router';
-import { AlertCircle, AlertTriangle, Check, MapPin, Plus } from 'lucide-react-native';
+import { useFocusEffect } from 'expo-router';
+import { AlertCircle, AlertTriangle, Check, MapPin } from 'lucide-react-native';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -21,11 +21,6 @@ const bowlingBg = require('@/assets/images/bowling-bg.jpg');
 
 export default function HomeScreen() {
   const { tabScrollPaddingBottom } = useWebSafeArea();
-  const router = useRouter();
-
-  const handleNewIntervention = () => {
-    router.push('/(app)/machines');
-  };
 
   const { isOnline } = useNetworkStatus();
   const todayLog = useTodayMaintenanceLog();
@@ -58,7 +53,7 @@ export default function HomeScreen() {
         <AppHeader />
 
         {/* Contexto del local fijo bajo la cabecera */}
-        <View className="-mt-3.5 w-full max-w-xl flex-col gap-4 self-center px-4">
+        <View className="mt-4 w-full max-w-xl flex-col gap-4 self-center px-4">
           {/* Tarjeta de contexto del local activo */}
           <View
             className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm"
@@ -146,58 +141,11 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
         stickyHeaderIndices={[1]}
         contentContainerStyle={{
-          paddingTop: 16,
+          paddingTop: 0,
           paddingBottom: tabScrollPaddingBottom(84),
         }}
       >
         <View className="w-full max-w-xl flex-col gap-4 self-center px-4 pb-3">
-          {/* Tarjeta de acción rápida: Bitácora autónoma con padding garantizado */}
-          <View
-            className="overflow-hidden rounded-2xl shadow-md shadow-blue-500/20"
-            style={{ borderRadius: 16 }}
-          >
-            <LinearGradient
-              colors={['#2563eb', '#4f46e5']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0.8 }}
-              style={StyleSheet.absoluteFill}
-            />
-            <View style={{ padding: 16 }}>
-              <View className="mb-1.5 self-start rounded-full bg-white/20 px-2.5 py-0.5">
-                <Text className="text-[10px] font-bold tracking-wider text-white">BITÁCORA</Text>
-              </View>
-              <Text className="text-base font-bold leading-tight text-white">
-                Registrar intervención
-              </Text>
-              <Text className="mt-1 text-xs text-blue-100">
-                Registra inspecciones, mantenciones preventivas o reparaciones de máquinas
-              </Text>
-
-              <View
-                className="mt-3.5 flex-row items-center justify-between border-t border-white/15 pt-3"
-                style={{ borderTopWidth: 1, borderTopColor: 'rgba(255, 255, 255, 0.15)' }}
-              >
-                <Pressable
-                  onPress={handleNewIntervention}
-                  accessibilityRole="button"
-                  accessibilityLabel="Nueva intervención"
-                  className="shrink-0 flex-row items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 shadow-sm active:scale-95 active:bg-blue-50"
-                  style={{ cursor: 'pointer' }}
-                >
-                  <Plus size={14} color="#1d4ed8" strokeWidth={2.4} />
-                  <Text className="text-xs font-bold text-blue-700">Nueva intervención</Text>
-                </Pressable>
-
-                <Text
-                  className="ml-3 flex-1 text-right text-[11px] font-medium leading-tight text-blue-200"
-                  style={{ marginLeft: 12 }}
-                >
-                  o escanea el QR en la máquina
-                </Text>
-              </View>
-            </View>
-          </View>
-
           {/* Estado de máquinas del local activo: grilla de 3 columnas */}
           <View className="flex-row gap-2.5">
             {/* Columna 1: Operativas */}

@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Bell, ChevronRight, CircleHelp, LogOut, User, Wrench } from 'lucide-react-native';
+import { ChevronRight, CircleHelp, LogOut, User, Wrench } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -100,7 +100,7 @@ export default function PerfilScreen() {
             </View>
           </Pressable>
 
-          {/* Tarjeta agrupada de opciones de cuenta y notificaciones */}
+          {/* Tarjeta de opciones de cuenta */}
           <View className="mt-4 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
             {/* Opción: Información de la cuenta */}
             <Pressable
@@ -132,49 +132,6 @@ export default function PerfilScreen() {
                   className="mt-0.5 text-xs font-normal leading-tight text-slate-500"
                 >
                   Nombre, correo y contraseña
-                </Text>
-              </View>
-
-              <View
-                accessible={false}
-                importantForAccessibility="no-hide-descendants"
-                className="pl-1"
-              >
-                <ChevronRight size={18} color="#94a3b8" strokeWidth={2} />
-              </View>
-            </Pressable>
-
-            <View className="h-px bg-slate-100" />
-
-            {/* Opción: Notificaciones */}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Notificaciones: Avisos de intervenciones y mantenimientos"
-              className="min-h-[70px] flex-row items-center gap-3.5 px-4 py-3.5 active:bg-slate-50"
-              style={{ cursor: 'pointer' }}
-            >
-              <View
-                accessible={false}
-                importantForAccessibility="no-hide-descendants"
-                className="h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100"
-              >
-                <Bell size={19} color="#334155" strokeWidth={1.8} />
-              </View>
-
-              <View className="min-w-0 flex-1">
-                <Text
-                  numberOfLines={1}
-                  ellipsizeMode="tail"
-                  className="text-[15px] font-semibold leading-snug text-slate-900"
-                >
-                  Notificaciones
-                </Text>
-                <Text
-                  numberOfLines={1}
-                  ellipsizeMode="tail"
-                  className="mt-0.5 text-xs font-normal leading-tight text-slate-500"
-                >
-                  Avisos de intervenciones y mantenimientos
                 </Text>
               </View>
 

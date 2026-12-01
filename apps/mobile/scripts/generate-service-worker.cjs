@@ -33,9 +33,14 @@ const CACHE = CACHE_PREFIX + '${hash.digest('hex').slice(0, 16)}';
 const PATHS = new Map(${JSON.stringify(paths)}.map((path) => [decodeURIComponent(path), path]));
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) =>
-    cache.addAll(Array.from(PATHS.values(), (path) => new Request(path, { cache: 'reload' }))),
-  ));
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) =>
+        cache.addAll(Array.from(PATHS.values(), (path) => new Request(path, { cache: 'reload' }))),
+      )
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener('activate', (event) => {

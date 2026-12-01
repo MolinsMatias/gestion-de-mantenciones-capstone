@@ -56,7 +56,7 @@ onScopeDispose(() => solicitud.abort())
       </div>
     </template>
 
-    <div class="space-y-6 py-2" role="region" aria-label="Contenido de la mantención" tabindex="0">
+    <div autofocus class="space-y-6 py-2 outline-none" role="region" aria-label="Contenido de la mantención" tabindex="0">
       <dl class="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <dt class="text-slate-500">Máquina</dt>

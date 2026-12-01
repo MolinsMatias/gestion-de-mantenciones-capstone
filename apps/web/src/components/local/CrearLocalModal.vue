@@ -59,20 +59,20 @@ onBeforeUnmount(() => {
         <label for="local-nombre" class="block text-sm font-semibold">Nombre del local</label>
         <input id="local-nombre" v-model="formulario.nombre" type="text" required autofocus :disabled="guardando"
           placeholder="Ej.: Strike Zone Monticello"
-          class="mt-2 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:opacity-60" />
+          class="mt-2 h-[42px] w-full rounded-xl border border-slate-300 px-4 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:opacity-60" />
       </div>
       <div>
         <label for="local-prefijo" class="block text-sm font-semibold">Prefijo</label>
         <input id="local-prefijo" v-model="formulario.prefijo" type="text" required pattern="[A-Za-z0-9]+"
           :disabled="guardando" placeholder="Ej.: SZM" autocapitalize="characters" spellcheck="false"
-          class="mt-2 w-full rounded-xl border border-slate-300 px-4 py-2.5 uppercase outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:opacity-60" />
+          class="mt-2 h-[42px] w-full rounded-xl border border-slate-300 px-4 text-sm uppercase outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:opacity-60" />
         <p class="mt-1 text-xs text-slate-500">Letras y números. Se guardará en mayúsculas.</p>
       </div>
       <div>
         <label for="local-direccion" class="block text-sm font-semibold">Dirección</label>
         <input id="local-direccion" v-model="formulario.direccion" type="text" required :disabled="guardando"
           autocomplete="street-address" placeholder="Calle, número y ubicación del recinto"
-          class="mt-2 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:opacity-60" />
+          class="mt-2 h-[42px] w-full rounded-xl border border-slate-300 px-4 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:opacity-60" />
       </div>
       <CatalogoSelect id="local-pais" v-model="paisId" label="País" :opciones="paises"
         placeholder="Selecciona un país" mensaje-vacio="No hay países disponibles en el catálogo."
@@ -96,9 +96,9 @@ onBeforeUnmount(() => {
     <template #footer>
       <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <button type="button" :disabled="guardando" @click="cerrar"
-          class="rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50">Cancelar</button>
+          class="inline-flex h-[42px] items-center justify-center rounded-xl border border-slate-300 px-5 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50">Cancelar</button>
         <button type="submit" form="form-crear-local" :disabled="guardando || cargandoUbicacion || !valida"
-          class="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
+          class="inline-flex h-[42px] items-center justify-center rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
           {{ guardando ? 'Guardando…' : 'Crear local' }}
         </button>
       </div>

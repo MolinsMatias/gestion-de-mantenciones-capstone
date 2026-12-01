@@ -52,7 +52,7 @@ async function guardar(): Promise<void> {
     :dismissable-mask="!guardando" header="Cambiar local"
     :style="{ width: 'min(30rem, calc(100vw - 2rem))', maxHeight: '90dvh' }"
     @update:visible="visible => { if (!visible) cancelar() }">
-    <div class="py-2">
+    <div tabindex="-1" autofocus class="py-2 outline-none">
       <form id="form-cambiar-local" class="space-y-4" :aria-busy="guardando" @submit.prevent="guardar">
         <p class="text-sm text-slate-600">
           <strong>{{ maquina.nombre }}</strong> · {{ maquina.codigo_interno }}
@@ -76,12 +76,12 @@ async function guardar(): Promise<void> {
     <template #footer>
       <div class="flex flex-wrap justify-end gap-2">
         <button type="button" :disabled="guardando"
-          class="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+          class="inline-flex h-[42px] items-center justify-center rounded-lg border border-slate-300 px-4 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50"
           @click="cancelar">
           Cancelar
         </button>
         <button type="submit" form="form-cambiar-local" :disabled="guardando || !destinoValido"
-          class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+          class="inline-flex h-[42px] items-center justify-center rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
           {{ guardando ? 'Guardando…' : 'Confirmar traslado' }}
         </button>
       </div>

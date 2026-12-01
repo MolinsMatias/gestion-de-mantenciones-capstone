@@ -33,10 +33,10 @@ const opcionesEstado = [
     <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <div class="relative sm:col-span-2 xl:col-span-1">
         <label for="maquinas-busqueda" class="sr-only">Buscar máquinas</label>
-        <MagnifyingGlassIcon class="absolute left-3 top-3.5 size-5 text-slate-400" aria-hidden="true" />
+        <MagnifyingGlassIcon class="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate-400" aria-hidden="true" />
         <input id="maquinas-busqueda" v-model="busqueda" type="search" :disabled="deshabilitado"
           placeholder="Nombre, código, marca…"
-          class="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-3 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:opacity-50" />
+          class="h-[42px] w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:opacity-50" />
       </div>
       <div>
         <label for="maquinas-local" class="sr-only">Filtrar por local</label>

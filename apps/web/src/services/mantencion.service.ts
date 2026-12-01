@@ -19,7 +19,7 @@ export interface FilaMantencion extends Mantencion {
   tecnico: string | null
 }
 
-export const POR_PAGINA = 20
+export const POR_PAGINA = 10
 
 export async function obtenerLocalesMantenciones(signal: AbortSignal): Promise<LocalMantencion[]> {
   const locales: LocalMantencion[] = []
@@ -51,11 +51,13 @@ export async function obtenerMaquinasDelHistorialLocal(localId: string, signal: 
 }
 
 export async function obtenerMantenciones(
-  filtros: { pagina: number; localId: string; maquinaId?: string; tipo: string, estado: string, tecnicoId?: string },
+  filtros: { pagina: number; porPagina?: number; ascendente?: boolean; localId: string; maquinaId?: string; tipo: string, estado: string, tecnicoId?: string },
   locales: LocalMantencion[],
   signal: AbortSignal,
 ): Promise<{ filas: FilaMantencion[]; total: number }> {
-  const desde = (filtros.pagina - 1) * POR_PAGINA
+  const porPagina = filtros.porPagina ?? POR_PAGINA
+  const ascendente = filtros.ascendente ?? false
+  const desde = Math.max(0, (filtros.pagina - 1) * porPagina)
   let consulta = supabase.from('mantencion')
     .select('id,local_id,maquina_id,tipo,tecnico_id,estado,estado_equipo_final,recibida_at,finalizada_at', { count: 'exact' })
     .eq('estado', 'enviada').not('finalizada_at', 'is', null)
@@ -65,8 +67,8 @@ export async function obtenerMantenciones(
   if (filtros.tipo) consulta = consulta.eq('tipo', filtros.tipo)
   if (filtros.estado) consulta = consulta.eq('estado_equipo_final', filtros.estado)
   const { data, count, error } = await consulta
-    .order('finalizada_at', { ascending: false }).order('id', { ascending: false })
-    .range(desde, desde + POR_PAGINA - 1).abortSignal(signal)
+    .order('finalizada_at', { ascending: ascendente }).order('id', { ascending: ascendente })
+    .range(desde, desde + porPagina - 1).abortSignal(signal)
   if (error) throw error
 
   const registros = data as Mantencion[]

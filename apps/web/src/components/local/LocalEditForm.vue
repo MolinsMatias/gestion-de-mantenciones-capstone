@@ -146,7 +146,7 @@ onBeforeUnmount(() => {
           id="editar-local-nombre"
           v-model="formulario.nombre"
           required
-          class="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
+          class="mt-2 h-[42px] w-full rounded-xl border border-slate-300 px-4 text-sm focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
         />
       </div>
 
@@ -156,7 +156,7 @@ onBeforeUnmount(() => {
           id="editar-local-direccion"
           v-model="formulario.direccion"
           required
-          class="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
+          class="mt-2 h-[42px] w-full rounded-xl border border-slate-300 px-4 text-sm focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
         />
       </div>
 
@@ -241,7 +241,7 @@ onBeforeUnmount(() => {
       <button
         type="button"
         :disabled="guardando"
-        class="rounded-xl border border-slate-300 px-5 py-3 text-sm font-semibold disabled:opacity-50"
+        class="inline-flex h-[42px] items-center justify-center rounded-xl border border-slate-300 px-5 text-sm font-semibold disabled:opacity-50"
         @click="$emit('cancelar')"
       >
         Cancelar edición
@@ -250,7 +250,7 @@ onBeforeUnmount(() => {
       <button
         type="submit"
         :disabled="guardando || cargandoUbicacion || !!errorUbicacion || !ubicacionValida"
-        class="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+        class="inline-flex h-[42px] items-center justify-center rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
       >
         {{ guardando ? 'Guardando…' : 'Guardar cambios' }}
       </button>

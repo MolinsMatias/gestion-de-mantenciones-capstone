@@ -31,7 +31,7 @@ const cargando = ref(false)
 const errorCatalogos = ref('')
 const errorFormulario = ref('')
 const solicitud = new AbortController()
-const campo = 'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm'
+const campo = 'mt-1 h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm'
 
 const opcionesMarcas = computed(() => [
     { id: '', nombre: 'Sin marca' },
@@ -130,7 +130,7 @@ onUnmounted(() => {
                 <fieldset :disabled="guardando || cargando || !!errorCatalogos" class="grid gap-3 sm:grid-cols-2">
                     <label class="block text-sm font-medium sm:col-span-2">
                         Nombre *
-                        <input v-model="borrador.nombre" required :class="campo" />
+                        <input v-model="borrador.nombre" required autofocus :class="campo" />
                     </label>
 
                     <label class="block text-sm font-medium">
@@ -170,13 +170,13 @@ onUnmounted(() => {
         <template #footer>
             <div class="flex flex-wrap justify-end gap-2">
                 <button type="button" :disabled="guardando"
-                    class="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                    class="inline-flex h-[42px] items-center justify-center rounded-lg border border-slate-300 px-4 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                     @click="cancelar">
                     Cancelar
                 </button>
                 <button type="submit" form="form-editar-maquina"
                     :disabled="guardando || cargando || !!errorCatalogos"
-                    class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+                    class="inline-flex h-[42px] items-center justify-center rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
                     {{ guardando ? 'Guardando…' : 'Guardar cambios' }}
                 </button>
             </div>

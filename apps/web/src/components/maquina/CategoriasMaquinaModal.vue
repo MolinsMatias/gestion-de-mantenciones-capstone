@@ -89,7 +89,7 @@ onScopeDispose(() => {
       </div>
     </template>
 
-    <div class="space-y-4 py-2" :aria-busy="cargando || guardando">
+    <div tabindex="-1" autofocus class="space-y-4 py-2 outline-none" :aria-busy="cargando || guardando">
       <p v-if="mensaje" role="status" class="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{{ mensaje }}</p>
       <p v-if="error" role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ error }}</p>
 
@@ -98,7 +98,7 @@ onScopeDispose(() => {
         <label v-if="requiereNombre" class="grid gap-1 text-sm">
           Nombre
           <input v-model="nombre" maxlength="80" required :disabled="guardando"
-            class="rounded-lg border border-slate-300 bg-white px-3 py-2" />
+            class="h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-sm" />
         </label>
         <p v-else-if="accion.tipo === 'archivar'" class="text-sm">
           «{{ accion.categoria?.nombre }}» dejará de estar disponible para nuevas asignaciones.
@@ -106,10 +106,10 @@ onScopeDispose(() => {
         </p>
         <p v-else class="text-sm">«{{ accion.categoria?.nombre }}» volverá a estar disponible para nuevas asignaciones.</p>
         <div class="flex flex-wrap justify-end gap-2">
-          <button type="button" :disabled="guardando" class="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          <button type="button" :disabled="guardando" class="inline-flex h-[42px] items-center justify-center rounded-lg border border-slate-300 px-3 text-sm"
             @click="accion = null; error = ''">Cancelar</button>
           <button type="submit" :disabled="guardando || (requiereNombre && !nombre.trim())"
-            class="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
+            class="inline-flex h-[42px] items-center justify-center rounded-lg bg-blue-700 px-3 text-sm font-semibold text-white disabled:opacity-50">
             {{ guardando ? 'Guardando…' : titulos[accion.tipo] }}
           </button>
         </div>
@@ -119,13 +119,13 @@ onScopeDispose(() => {
         <div class="flex flex-wrap items-end gap-3">
           <label class="grid grow gap-1 text-sm">
             Buscar categoría
-            <input v-model="busqueda" type="search" class="rounded-lg border border-slate-300 px-3 py-2" />
+            <input v-model="busqueda" type="search" class="h-[42px] rounded-lg border border-slate-300 px-3 text-sm" />
           </label>
           <button type="button" :disabled="guardando || cargando"
-            class="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            class="inline-flex h-[42px] items-center justify-center rounded-lg bg-blue-700 px-3 text-sm font-semibold text-white disabled:opacity-50"
             @click="elegir('crear')">Crear categoría</button>
           <button type="button" :disabled="guardando || cargando"
-            class="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-50" @click="cargar">Actualizar</button>
+            class="inline-flex h-[42px] items-center justify-center rounded-lg border border-slate-300 px-3 text-sm disabled:opacity-50" @click="cargar">Actualizar</button>
         </div>
         <p v-if="cargando" role="status" class="text-sm text-slate-500">Cargando categorías…</p>
         <p v-else-if="!error && !visibles.length" class="text-sm text-slate-500">No hay categorías que coincidan.</p>
@@ -152,7 +152,7 @@ onScopeDispose(() => {
 
     <template #footer>
       <button type="button" :disabled="guardando"
-        class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+        class="inline-flex h-[42px] items-center justify-center rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
         @click="cerrar">
         Cerrar
       </button>

@@ -1,6 +1,25 @@
 import { supabase } from './supabase'
 import { retirarRegistro } from './retiro-catalogo.service'
-import type { CatalogoMaquinas, CatalogoOpcion, MaquinaRegistro } from '../types/maquina'
+import type { CatalogoMaquinas, CatalogoOpcion, MaquinaDetalle, MaquinaRegistro } from '../types/maquina'
+
+export interface CatalogosMaquina {
+  locales: CatalogoOpcion[]
+  categorias: CatalogoOpcion[]
+  marcas: CatalogoOpcion[]
+}
+
+export interface FiltrosMaquinasPaginadas {
+  pagina: number
+  porPagina: number
+  busqueda: string
+  localId: string
+  categoriaId: string
+  estado: 'todos' | 'activas' | 'inactivas'
+  orden?: {
+    campo: 'nombre' | 'codigo_interno' | 'activo'
+    ascendente: boolean
+  }
+}
 
 function esObjeto(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -41,6 +60,95 @@ async function obtenerPaginas<T>(
     registros.push(...pagina)
     if (pagina.length < tamanio) return registros
     desde += tamanio
+  }
+}
+
+export async function obtenerCatalogosFiltrosMaquina(signal: AbortSignal): Promise<CatalogosMaquina> {
+  const [locales, categorias, marcas] = await Promise.all([
+    obtenerPaginas('local', 'id, nombre', esOpcion, signal),
+    obtenerPaginas('categoria_maquina', 'id, nombre', esOpcion, signal),
+    obtenerPaginas('marca', 'id, nombre', esOpcion, signal),
+  ])
+  const porNombre = (a: CatalogoOpcion, b: CatalogoOpcion) => a.nombre.localeCompare(b.nombre, 'es')
+  return {
+    locales: locales.sort(porNombre),
+    categorias: categorias.sort(porNombre),
+    marcas: marcas.sort(porNombre),
+  }
+}
+
+function normalizarTextoBusqueda(valor: string): string {
+  return valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es')
+}
+
+function escaparIlike(valor: string): string {
+  return valor.replace(/[(),]/g, ' ').replace(/[%_\\]/g, '\\$&').trim()
+}
+
+export async function obtenerMaquinasPaginadas(
+  filtros: FiltrosMaquinasPaginadas,
+  catalogos: CatalogosMaquina,
+  signal: AbortSignal,
+): Promise<{ maquinas: MaquinaDetalle[]; total: number }> {
+  const desde = Math.max(0, (filtros.pagina - 1) * filtros.porPagina)
+  const hasta = desde + filtros.porPagina - 1
+
+  let consulta = supabase
+    .from('maquina')
+    .select('id, local_id, categoria_id, codigo_interno, nombre, marca_id, modelo, activo', { count: 'exact' })
+    .is('eliminado_at', null)
+
+  if (filtros.localId) consulta = consulta.eq('local_id', filtros.localId)
+  if (filtros.categoriaId) consulta = consulta.eq('categoria_id', filtros.categoriaId)
+  if (filtros.estado === 'activas') consulta = consulta.eq('activo', true)
+  if (filtros.estado === 'inactivas') consulta = consulta.eq('activo', false)
+
+  const termino = escaparIlike(filtros.busqueda)
+  if (termino) {
+    const terminoNorm = normalizarTextoBusqueda(filtros.busqueda.trim())
+    const condiciones = [
+      `nombre.ilike.%${termino}%`,
+      `codigo_interno.ilike.%${termino}%`,
+      `modelo.ilike.%${termino}%`,
+    ]
+    const idsLocales = catalogos.locales.filter(l => normalizarTextoBusqueda(l.nombre).includes(terminoNorm)).map(l => l.id)
+    const idsCategorias = catalogos.categorias.filter(c => normalizarTextoBusqueda(c.nombre).includes(terminoNorm)).map(c => c.id)
+    const idsMarcas = catalogos.marcas.filter(m => normalizarTextoBusqueda(m.nombre).includes(terminoNorm)).map(m => m.id)
+
+    if (idsLocales.length) condiciones.push(`local_id.in.(${idsLocales.join(',')})`)
+    if (idsCategorias.length) condiciones.push(`categoria_id.in.(${idsCategorias.join(',')})`)
+    if (idsMarcas.length) condiciones.push(`marca_id.in.(${idsMarcas.join(',')})`)
+
+    consulta = consulta.or(condiciones.join(','))
+  }
+
+  const campoOrden = filtros.orden?.campo ?? 'nombre'
+  const ascendente = filtros.orden?.ascendente ?? true
+  const { data, count, error } = await consulta
+    .order(campoOrden, { ascending: ascendente })
+    .order('id', { ascending: ascendente })
+    .range(desde, hasta)
+    .abortSignal(signal)
+
+  if (error) throw error
+
+  const pagina: unknown = data
+  if (!Array.isArray(pagina) || !pagina.every(esMaquina)) {
+    throw new Error('Respuesta inválida de maquina.')
+  }
+
+  const localesPorId = new Map(catalogos.locales.map(local => [local.id, local.nombre]))
+  const categoriasPorId = new Map(catalogos.categorias.map(categoria => [categoria.id, categoria.nombre]))
+  const marcasPorId = new Map(catalogos.marcas.map(marca => [marca.id, marca.nombre]))
+
+  return {
+    total: count ?? 0,
+    maquinas: pagina.map(maquina => ({
+      ...maquina,
+      localNombre: localesPorId.get(maquina.local_id) ?? 'Local no disponible',
+      categoriaNombre: categoriasPorId.get(maquina.categoria_id) ?? 'Categoría no disponible',
+      marcaNombre: maquina.marca_id ? marcasPorId.get(maquina.marca_id) ?? 'Marca no disponible' : 'Sin marca',
+    })),
   }
 }
 

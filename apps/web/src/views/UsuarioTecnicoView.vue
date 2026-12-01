@@ -2,6 +2,7 @@
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import TecnicoGestionDialog from '../components/tecnico/TecnicoGestionDialog.vue'
 import CargaSeccion from '../components/layout/CargaSeccion.vue'
+import TablaPaginacion from '../components/ui/TablaPaginacion.vue'
 import { useCargaInicial } from '../composables/useCargaInicial.ts'
 import { listarTecnicos, type TecnicosPagina, type TecnicoListado } from '../services/tecnico.service'
 import Dialog from 'primevue/dialog'
@@ -113,10 +114,10 @@ onScopeDispose(() => { clearTimeout(espera); controller?.abort() })
       </div>
       <div class="col-span-2 flex gap-2">
         <button type="button" :disabled="cargando || mostrandoCargaInicial"
-          class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold disabled:opacity-50"
+          class="inline-flex h-[42px] items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold disabled:opacity-50"
           @click="cargar(error ? 1 : listado.pagina)">Actualizar</button>
         <button type="button" :disabled="mostrandoCargaInicial"
-          class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          class="inline-flex h-[42px] items-center justify-center rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white disabled:opacity-50"
           @click="usuarioSeleccionado = null; mostrarPerfil = true">Agregar técnico</button>
       </div>
     </header>
@@ -127,7 +128,7 @@ onScopeDispose(() => { clearTimeout(espera); controller?.abort() })
         <label class="grid gap-1 text-sm font-medium text-slate-700">
           Buscar por nombre
           <input v-model="busqueda" type="search" maxlength="100"
-            class="rounded-lg border border-slate-300 bg-white p-2" />
+            class="h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-sm" />
         </label>
         <label for="filtro-estado-tecnico" class="grid gap-1 text-sm font-medium text-slate-700">
           Estado
@@ -135,7 +136,7 @@ onScopeDispose(() => { clearTimeout(espera); controller?.abort() })
             option-label="label" option-value="value" placeholder="Todos los estados" class="w-full min-w-44 sm:w-48" />
         </label>
         <button v-if="busqueda || estado" type="button"
-          class="px-2 py-2 text-sm font-semibold text-blue-700 hover:underline"
+          class="inline-flex h-[42px] items-center px-2 text-sm font-semibold text-blue-700 hover:underline"
           @click="busqueda = ''; estado = ''">Limpiar filtros</button>
       </div>
       <p v-if="mensaje" role="status" class="mb-3 text-sm text-emerald-700">{{ mensaje }}</p>
@@ -172,18 +173,9 @@ onScopeDispose(() => { clearTimeout(espera); controller?.abort() })
           </tbody>
         </table>
       </div>
-      <nav v-if="listado.total" aria-label="Paginación de usuarios"
-        class="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
-        <p>Página {{ listado.pagina }} de {{ totalPaginas }}</p>
-        <div class="flex gap-2">
-          <button type="button" :disabled="cargando || !!error || listado.pagina <= 1"
-            class="rounded-lg border border-slate-300 px-3 py-2 disabled:opacity-50"
-            @click="cargar(listado.pagina - 1)">Anterior</button>
-          <button type="button" :disabled="cargando || !!error || listado.pagina >= totalPaginas"
-            class="rounded-lg border border-slate-300 px-3 py-2 disabled:opacity-50"
-            @click="cargar(listado.pagina + 1)">Siguiente</button>
-        </div>
-      </nav>
+      <TablaPaginacion :pagina="listado.pagina" :paginas="totalPaginas" :total="listado.total" :por-pagina="20"
+        :cargando="cargando || !!error" :mostrar-tamano="false" etiqueta="técnicos"
+        @cambiar-pagina="cargar($event)" />
     </template>
     <TecnicoGestionDialog v-if="mostrarPerfil" :key="usuarioSeleccionado?.id ?? 'nuevo'" :tecnico="usuarioSeleccionado"
       @cerrar="mostrarPerfil = false" @guardado="alGuardar" />
@@ -195,7 +187,7 @@ onScopeDispose(() => { clearTimeout(espera); controller?.abort() })
 
       <template #footer>
         <button type="button" autofocus
-          class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+          class="inline-flex h-[42px] items-center justify-center rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700"
           @click="mostrarConfirmacion = false">
           Entendido
         </button>

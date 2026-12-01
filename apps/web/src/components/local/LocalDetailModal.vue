@@ -120,7 +120,7 @@ onBeforeUnmount(() => {
       </div>
     </template>
 
-    <div class="space-y-5 py-2">
+    <div tabindex="-1" autofocus class="space-y-5 py-2 outline-none">
       <p v-if="cargando" role="status" class="text-sm text-slate-500">Cargando información del local…</p>
       <p v-if="mensaje" role="status" class="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{{ mensaje }}</p>
       <p v-if="error" role="alert" class="rounded-xl bg-red-50 p-3 text-sm text-red-700">{{ error }}</p>

@@ -15,7 +15,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ cerrar: []; completado: [accion: AccionPauta | AccionVersionPauta, id: string] }>()
 const encabezados = { crear: 'Crear pauta', editar: 'Editar pauta', eliminar: 'Archivar pauta', crear_borrador: 'Crear nueva versión', publicar: 'Publicar versión' }
-const campo = 'mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-slate-900'
+const campo = 'mt-1 h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900'
+const areaTexto = 'mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-900'
 const nuevoItem = (): ItemPautaBorrador => ({
   descripcion: '', instrucciones: '', obligatorio: true, permite_no_aplica: false,
 })
@@ -101,7 +102,7 @@ async function guardar(): Promise<void> {
   <Dialog :visible="true" modal block-scroll :closable="!guardando" :close-on-escape="!guardando"
     :header="encabezados[accion]" :style="{ width: 'min(48rem, calc(100vw - 2rem))', maxHeight: '90dvh' }"
     @update:visible="visible => { if (!visible) cerrar() }">
-    <form id="form-gestion-pauta" class="space-y-4" :aria-busy="guardando || cargando" @submit.prevent="guardar">
+    <form id="form-gestion-pauta" tabindex="-1" autofocus class="space-y-4 outline-none" :aria-busy="guardando || cargando" @submit.prevent="guardar">
       <p v-if="accion === 'eliminar'" class="text-sm text-slate-700">
         ¿Archivar <strong>{{ pauta?.nombre }}</strong> (versión {{ pauta?.version }})?
         Dejará de ofrecerse para trabajos nuevos. Sus secciones, ítems y mantenciones se conservarán.
@@ -126,7 +127,7 @@ async function guardar(): Promise<void> {
             :disabled="Boolean(pauta?.borrador_version)" class="mt-1 w-full" />
         </label>
         <label class="block text-sm font-medium">Descripción
-          <textarea v-model="borrador.descripcion" rows="2" :class="campo" />
+          <textarea v-model="borrador.descripcion" rows="2" :class="areaTexto" />
         </label>
         <label v-if="!pauta?.borrador_version" class="flex items-center gap-2 text-sm">
           <input v-model="borrador.activo" type="checkbox" /> Pauta activa
@@ -148,7 +149,7 @@ async function guardar(): Promise<void> {
             <input v-model="seccion.nombre" required :class="campo" />
           </label>
           <label class="block text-sm">Descripción de sección
-            <textarea v-model="seccion.descripcion" rows="2" :class="campo" />
+            <textarea v-model="seccion.descripcion" rows="2" :class="areaTexto" />
           </label>
 
           <div v-for="(item, i) in seccion.items" :key="i" class="space-y-2 rounded-lg bg-slate-50 p-3">
@@ -161,7 +162,7 @@ async function guardar(): Promise<void> {
               <input v-model="item.descripcion" required :class="campo" />
             </label>
             <label class="block text-sm">Instrucciones
-              <textarea v-model="item.instrucciones" rows="2" :class="campo" />
+              <textarea v-model="item.instrucciones" rows="2" :class="areaTexto" />
             </label>
             <div class="flex flex-wrap gap-4 text-sm">
               <label><input v-model="item.obligatorio" type="checkbox" /> Obligatorio</label>
@@ -180,10 +181,10 @@ async function guardar(): Promise<void> {
     </form>
     <template #footer>
       <div class="flex justify-end gap-2">
-        <button type="button" :disabled="guardando" class="rounded-lg border border-slate-300 px-4 py-2 text-sm"
+        <button type="button" :disabled="guardando" class="inline-flex h-[42px] items-center justify-center rounded-lg border border-slate-300 px-4 text-sm"
           @click="cerrar">Cancelar</button>
         <button type="submit" form="form-gestion-pauta" :disabled="guardando || cargando || cargaFallida"
-          class="rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          class="inline-flex h-[42px] items-center justify-center rounded-lg px-4 text-sm font-semibold text-white disabled:opacity-50"
           :class="accion === 'eliminar' ? 'bg-red-700' : 'bg-blue-700'">
           {{ guardando ? 'Procesando…' : accion === 'eliminar' ? 'Sí, archivar' : accion === 'publicar' ? 'Publicar' :
             accion === 'crear_borrador' ? 'Crear borrador' : 'Guardar pauta' }}

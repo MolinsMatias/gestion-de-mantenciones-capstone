@@ -45,7 +45,7 @@ onBeforeUnmount(() => peticionLocales?.abort())
         <h1 id="titulo-generar-informe" class="mt-2 text-3xl font-extrabold">Generar informe</h1>
         <p class="mt-2 text-sm text-slate-500">Selecciona un local y el mes para preparar su informe de mantención.</p>
       </div>
-      <RouterLink to="/mantenciones" class="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700">
+      <RouterLink to="/mantenciones" class="inline-flex h-[42px] items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700">
         <ArrowLeftIcon class="size-4" aria-hidden="true" />Volver a mantenciones
       </RouterLink>
     </header>
@@ -66,10 +66,10 @@ onBeforeUnmount(() => peticionLocales?.abort())
             class="min-w-0 w-full" />
         </label>
         <label class="grid gap-2 text-sm font-semibold text-slate-700">Mes y año
-          <input v-model="mes" type="month" required :disabled="ocupado" class="rounded-xl border border-slate-300 bg-white p-3 text-slate-900 disabled:opacity-60" />
+          <input v-model="mes" type="month" required :disabled="ocupado" class="h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 disabled:opacity-60" />
         </label>
         <button type="submit" :disabled="ocupado || cargandoLocales || !localId || !mes || !!errorLocales"
-          class="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">
+          class="inline-flex h-[42px] items-center justify-center rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white disabled:opacity-50">
           {{ consultando ? 'Consultando…' : 'Consultar mantenciones' }}
         </button>
       </div>
@@ -98,9 +98,9 @@ onBeforeUnmount(() => peticionLocales?.abort())
     </template>
     <div class="sticky bottom-3 z-10 flex flex-wrap justify-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-lg">
       <p v-if="generando" role="status" class="mr-auto self-center text-sm text-slate-500">Preparando documento…</p>
-      <button type="button" :disabled="!puedeGenerar" class="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-4 py-3 text-sm font-semibold disabled:opacity-50" @click="generar('vista-previa')"><EyeIcon class="size-5" aria-hidden="true" />Vista previa PDF</button>
-      <button type="button" :disabled="!puedeGenerar" class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50" @click="generar('pdf')"><DocumentTextIcon class="size-5" aria-hidden="true" />Descargar PDF</button>
-      <button type="button" :disabled="!puedeGenerar" class="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-4 py-3 text-sm font-semibold disabled:opacity-50" @click="generar('xlsx')"><ArrowDownTrayIcon class="size-5" aria-hidden="true" />Descargar Excel</button>
+      <button type="button" :disabled="!puedeGenerar" class="inline-flex h-[42px] items-center justify-center gap-2 rounded-lg border border-slate-300 px-4 text-sm font-semibold disabled:opacity-50" @click="generar('vista-previa')"><EyeIcon class="size-5" aria-hidden="true" />Vista previa PDF</button>
+      <button type="button" :disabled="!puedeGenerar" class="inline-flex h-[42px] items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white disabled:opacity-50" @click="generar('pdf')"><DocumentTextIcon class="size-5" aria-hidden="true" />Descargar PDF</button>
+      <button type="button" :disabled="!puedeGenerar" class="inline-flex h-[42px] items-center justify-center gap-2 rounded-lg border border-slate-300 px-4 text-sm font-semibold disabled:opacity-50" @click="generar('xlsx')"><ArrowDownTrayIcon class="size-5" aria-hidden="true" />Descargar Excel</button>
     </div>
     <section v-if="pdfUrl" class="rounded-2xl border border-slate-200 bg-white p-4" aria-labelledby="vista-previa-informe">
       <h2 id="vista-previa-informe" class="mb-3 text-lg font-bold">Vista previa del informe</h2>

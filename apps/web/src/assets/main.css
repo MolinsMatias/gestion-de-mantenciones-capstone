@@ -12,3 +12,52 @@ body {
   min-width: 320px;
   background-color: #f4f7fb;
 }
+
+@layer base {
+  input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='hidden']):not([type='button']):not([type='submit']):not([type='reset']):not([type='image']):not([type='color']):not(.p-inputtext),
+  textarea {
+    outline: none;
+  }
+
+  input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='hidden']):not([type='button']):not([type='submit']):not([type='reset']):not([type='image']):not([type='color']):not(.p-inputtext):focus,
+  input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='hidden']):not([type='button']):not([type='submit']):not([type='reset']):not([type='image']):not([type='color']):not(.p-inputtext):focus-visible,
+  textarea:focus,
+  textarea:focus-visible {
+    outline: none;
+    border-color: var(--color-blue-500, #3b82f6);
+    box-shadow: 0 0 0 4px var(--color-blue-100, #dbeafe);
+  }
+
+  input[aria-invalid='true']:focus,
+  input[aria-invalid='true']:focus-visible,
+  textarea[aria-invalid='true']:focus,
+  textarea[aria-invalid='true']:focus-visible {
+    outline: none;
+    border-color: var(--color-red-500, #ef4444);
+    box-shadow: 0 0 0 4px var(--color-red-100, #fee2e2);
+  }
+}
+
+/* Altura estándar alineada al Select de PrimeVue Aura (42px) y focus consistente */
+.p-select {
+  min-height: 2.625rem;
+  align-items: center;
+}
+
+.p-select.p-focus {
+  outline: none;
+  border-color: var(--color-blue-500, #3b82f6);
+  box-shadow: 0 0 0 4px var(--color-blue-100, #dbeafe);
+}
+
+.p-select.p-invalid.p-focus {
+  border-color: var(--color-red-500, #ef4444);
+  box-shadow: 0 0 0 4px var(--color-red-100, #fee2e2);
+}
+
+.p-select-filter.p-inputtext:focus,
+.p-select-filter.p-inputtext:focus-visible {
+  outline: none;
+  border-color: var(--color-blue-500, #3b82f6);
+  box-shadow: 0 0 0 3px var(--color-blue-100, #dbeafe);
+}

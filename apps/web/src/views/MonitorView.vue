@@ -14,7 +14,7 @@ import MonitorNotes from '../components/monitor/MonitorNotes.vue'
 import LocalesFilters from '../components/monitor/LocalFilter.vue'
 import CrearLocalModal from '../components/local/CrearLocalModal.vue'
 import LocalDetailModal from '../components/local/LocalDetailModal.vue'
-import CargaSeccion from '../components/layout/CargaSeccion.vue'
+import MonitorLocalesSkeleton from '../components/monitor/MonitorLocalesSkeleton.vue'
 import { useMonitorStore } from '../stores/monitor'
 import { useFiltroLocales } from '../composables/useFiltroLocal'
 import VolumenMonitor from '../components/monitor/VolumenMonitor.vue'
@@ -111,18 +111,21 @@ const maquinasActivasDelLocal = computed(() => {
   </p>
 
   <div v-if="error && !mostrandoCargaInicial" role="alert"
-    class="mb-6 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-    <ExclamationTriangleIcon class="size-5 shrink-0" aria-hidden="true" />
-    {{ error }}
+    class="mb-6 flex items-start justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+    <div class="flex items-start gap-3">
+      <ExclamationTriangleIcon class="size-5 shrink-0" aria-hidden="true" />
+      <span>{{ error }}</span>
+    </div>
+    <button type="button" class="shrink-0 font-semibold underline hover:no-underline" @click="monitor.cargar()">
+      Reintentar
+    </button>
   </div>
 
-  <CargaSeccion v-if="mostrandoCargaInicial" variante="tarjetas" mensaje="Cargando locales e indicadores…" />
+  <VolumenMonitor :actualizacion="ultimaActualizacion" :esperar-inicial="mostrandoCargaInicial" />
+
+  <MonitorLocalesSkeleton v-if="mostrandoCargaInicial || (cargando && !ultimaActualizacion)" />
 
   <template v-else-if="ultimaActualizacion">
-
-    <VolumenMonitor :actualizacion="ultimaActualizacion" />
-
-
     <section aria-labelledby="locales-heading">
       <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h2 id="locales-heading" class="text-lg font-bold text-slate-900">Locales</h2>

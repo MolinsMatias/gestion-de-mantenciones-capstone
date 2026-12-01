@@ -6,6 +6,7 @@ import ExportarHistorialDialog from '../components/mantencion/ExportarHistorialD
 import type { FiltrosHistorial } from '../types/exportacion'
 import MantencionDetalle from '../components/mantencion/MantencionDetalle.vue'
 import CargaSeccion from '../components/layout/CargaSeccion.vue'
+import TablaPaginacion from '../components/ui/TablaPaginacion.vue'
 import { useCargaInicial } from '../composables/useCargaInicial'
 import {
   etiquetaMantencion, fechaMantencion, obtenerLocalesMantenciones, obtenerMaquinasMantenciones, obtenerMaquinasDelHistorialLocal, obtenerMantenciones, POR_PAGINA,
@@ -80,11 +81,13 @@ const opcionesEstado = [
 ]
 
 const pagina = ref(1)
+const porPagina = ref(POR_PAGINA)
+const ascendente = ref(false)
 const total = ref(0)
 const cargando = ref(false)
 const cargado = ref(false)
 const error = ref('')
-const paginas = computed(() => Math.max(1, Math.ceil(total.value / POR_PAGINA)))
+const paginas = computed(() => Math.max(1, Math.ceil(total.value / porPagina.value)))
 let controller: AbortController | undefined
 
 async function cargar(destino: number, filtros = { localId: localId.value, maquinaId: maquinaId.value, tipo: tipo.value, estado: estado.value, tecnicoId: tecnicoId.value }, recargarCatalogos = false) {
@@ -106,11 +109,11 @@ async function cargar(destino: number, filtros = { localId: localId.value, maqui
           : obtenerMaquinasDelHistorialLocal(local, actual.signal),
     ])
     let nuevaPagina = destino
-    let resultado = await obtenerMantenciones({ ...filtros, pagina: nuevaPagina }, opciones, actual.signal)
-    const ultima = Math.max(1, Math.ceil(resultado.total / POR_PAGINA))
+    let resultado = await obtenerMantenciones({ ...filtros, pagina: nuevaPagina, porPagina: porPagina.value, ascendente: ascendente.value }, opciones, actual.signal)
+    const ultima = Math.max(1, Math.ceil(resultado.total / porPagina.value))
     if (nuevaPagina > ultima) {
       nuevaPagina = ultima
-      resultado = await obtenerMantenciones({ ...filtros, pagina: nuevaPagina }, opciones, actual.signal)
+      resultado = await obtenerMantenciones({ ...filtros, pagina: nuevaPagina, porPagina: porPagina.value, ascendente: ascendente.value }, opciones, actual.signal)
     }
     if (actual.signal.aborted) return
     locales.value = opciones
@@ -132,7 +135,7 @@ async function cargar(destino: number, filtros = { localId: localId.value, maqui
 
 // El filtro de máquina anterior no debe aplicarse al cambiar de recinto.
 watch(localId, () => { maquinaId.value = '' }, { flush: 'sync' })
-watch([localId, maquinaId, tipo, estado, tecnicoId], () => {
+watch([localId, maquinaId, tipo, estado, tecnicoId, porPagina, ascendente], () => {
   void cargar(1)
 })
 
@@ -149,15 +152,15 @@ onScopeDispose(() => controller?.abort())
       </div>
       <div class="flex flex-wrap gap-3">
         <button type="button" :disabled="cargando || mostrandoCargaInicial"
-          class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 disabled:opacity-50"
+          class="inline-flex h-[42px] items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 disabled:opacity-50"
           @click="cargar(error ? 1 : pagina, undefined, true)">
           {{ cargando && !mostrandoCargaInicial ? 'Actualizando…' : 'Actualizar' }}
         </button>
         <button type="button" :disabled="cargando || mostrandoCargaInicial || !cargado || !!error"
-          class="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          class="inline-flex h-[42px] items-center justify-center rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white disabled:opacity-50"
           @click="abrirExportacion">Exportar historial</button>
         <RouterLink :to="{ name: 'generar-informe', query: localId ? { local: localId } : {} }"
-          class="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700">
+          class="inline-flex h-[42px] items-center justify-center rounded-xl border border-blue-200 bg-blue-50 px-4 text-sm font-semibold text-blue-700">
           Generar informe
         </RouterLink>
       </div>
@@ -216,11 +219,19 @@ onScopeDispose(() => controller?.abort())
           </button>
           <p role="status" class="py-2 text-sm text-slate-500">{{ cargando ? 'Buscando mantenciones…' : '' }}</p>
         </div>
-        <div :aria-busy="cargando" class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+        <div :aria-busy="cargando"
+          class="overflow-x-auto rounded-2xl border border-slate-200 bg-white transition-opacity duration-150"
+          :class="{ 'opacity-60 pointer-events-none': cargando }">
           <table class="w-full text-left text-sm text-slate-800">
             <thead class="bg-slate-50 text-slate-700">
               <tr>
-                <th scope="col" class="p-3">Finalizada (Chile)</th>
+                <th scope="col" class="p-3">
+                  <button type="button" class="inline-flex items-center gap-1 font-semibold hover:text-slate-900"
+                    @click="ascendente = !ascendente">
+                    Finalizada (Chile)
+                    <span aria-hidden="true">{{ ascendente ? '↑' : '↓' }}</span>
+                  </button>
+                </th>
                 <th scope="col" class="p-3">Local registrado</th>
                 <th scope="col" class="p-3">Máquina</th>
                 <th scope="col" class="p-3">Técnico</th>
@@ -254,16 +265,9 @@ onScopeDispose(() => controller?.abort())
             </tbody>
           </table>
         </div>
-        <nav v-if="total" aria-label="Paginación de mantenciones"
-          class="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
-          <p aria-live="polite">Página {{ pagina }} de {{ paginas }} · {{ total }} registros</p>
-          <div class="flex gap-2">
-            <button type="button" :disabled="cargando || pagina <= 1" @click="cargar(pagina - 1)"
-              class="rounded-lg border border-slate-300 px-3 py-2 disabled:opacity-50">Anterior</button>
-            <button type="button" :disabled="cargando || pagina >= paginas" @click="cargar(pagina + 1)"
-              class="rounded-lg border border-slate-300 px-3 py-2 disabled:opacity-50">Siguiente</button>
-          </div>
-        </nav>
+        <TablaPaginacion :pagina="pagina" :paginas="paginas" :total="total" :por-pagina="porPagina"
+          :cargando="cargando" etiqueta="mantenciones" @cambiar-pagina="cargar($event)"
+          @cambiar-por-pagina="porPagina = $event" />
       </template>
     </template>
     <ExportarHistorialDialog v-if="filtrosExportacion" :filtros="filtrosExportacion"

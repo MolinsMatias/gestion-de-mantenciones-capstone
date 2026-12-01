@@ -8,6 +8,7 @@ import Dialog from 'primevue/dialog'
 import Select from 'primevue/select'
 import PautaDetalle from '../components/pauta/PautaDetalle.vue'
 import PautaGestionModal from '../components/pauta/PautaGestionModal.vue'
+import TablaPaginacion from '../components/ui/TablaPaginacion.vue'
 import { obtenerCatalogoPautas, type Pauta, type CategoriaPauta, type AccionPauta, type AccionVersionPauta } from '../services/pauta.service'
 
 const pautas = ref<Pauta[]>([])
@@ -17,7 +18,8 @@ const error = ref(false)
 const busqueda = ref('')
 const categoriaId = ref('')
 const estado = ref('')
-const primeraFila = ref(0)
+const pagina = ref(1)
+const porPagina = ref(10)
 const seleccionadaId = ref<string | null>(null)
 const gestion = ref<{ accion: AccionPauta | AccionVersionPauta; pauta?: Pauta } | null>(null)
 const mensaje = ref('')
@@ -79,6 +81,12 @@ const filtradas = computed(() => {
     (estado.value ? estadoPauta(p) === estado.value : !p.eliminado_at),
   )
 })
+const total = computed(() => filtradas.value.length)
+const paginas = computed(() => Math.max(1, Math.ceil(total.value / porPagina.value)))
+const pautasPagina = computed(() => {
+  const inicio = (pagina.value - 1) * porPagina.value
+  return filtradas.value.slice(inicio, inicio + porPagina.value)
+})
 const seleccionada = computed(() => pautas.value.find(p => p.id === seleccionadaId.value))
 const detalleVisible = computed({
   get: () => seleccionada.value !== undefined,
@@ -86,7 +94,7 @@ const detalleVisible = computed({
     if (!visible) seleccionadaId.value = null
   },
 })
-watch([busqueda, categoriaId, estado], () => { primeraFila.value = 0 })
+watch([busqueda, categoriaId, estado, porPagina], () => { pagina.value = 1 })
 
 async function cargar() {
   if (cargando.value) return
@@ -99,7 +107,7 @@ async function cargar() {
     if (actual.signal.aborted) return
     pautas.value = resultado.pautas
     categorias.value = resultado.categorias
-    primeraFila.value = 0
+    pagina.value = 1
     if (!seleccionada.value) seleccionadaId.value = null
   } catch {
     if (!actual.signal.aborted) error.value = true
@@ -124,12 +132,13 @@ onUnmounted(() => solicitud?.abort())
       </div>
       <div class="flex flex-wrap gap-2">
         <button type="button" :disabled="cargando"
-          class="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          class="inline-flex h-[42px] items-center justify-center rounded-lg bg-blue-700 px-3 text-sm font-semibold text-white disabled:opacity-50"
           @click="abrirGestion('crear')">
           Crear pauta
         </button>
         <button type="button" :disabled="cargando"
-          class="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-50" @click="cargar">
+          class="inline-flex h-[42px] items-center justify-center rounded-lg border border-slate-300 px-3 text-sm disabled:opacity-50"
+          @click="cargar">
           Actualizar
         </button>
       </div>
@@ -137,21 +146,18 @@ onUnmounted(() => solicitud?.abort())
 
     <div class="mb-4 grid gap-3 sm:grid-cols-3">
       <label class="text-sm">Buscar por nombre
-        <input v-model="busqueda" type="search" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2" />
+        <input v-model="busqueda" type="search"
+          class="mt-1 h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm" />
       </label>
       <label for="filtro-categoria-pauta" class="text-sm">Categoría
         <Select id="filtro-categoria-pauta" input-id="filtro-categoria-pauta" v-model="categoriaId"
-          :options="opcionesCategorias" option-label="nombre" option-value="id"
-          placeholder="Todas las categorías"
-          filter filter-placeholder="Buscar categoría…"
-          empty-message="No hay categorías disponibles" empty-filter-message="No se encontraron coincidencias"
-          class="mt-1 w-full" />
+          :options="opcionesCategorias" option-label="nombre" option-value="id" placeholder="Todas las categorías"
+          filter filter-placeholder="Buscar categoría…" empty-message="No hay categorías disponibles"
+          empty-filter-message="No se encontraron coincidencias" class="mt-1 w-full" />
       </label>
       <label for="filtro-estado-pauta" class="text-sm">Estado
-        <Select id="filtro-estado-pauta" input-id="filtro-estado-pauta" v-model="estado"
-          :options="opcionesEstado" option-label="label" option-value="value"
-          placeholder="Sin archivar"
-          class="mt-1 w-full" />
+        <Select id="filtro-estado-pauta" input-id="filtro-estado-pauta" v-model="estado" :options="opcionesEstado"
+          option-label="label" option-value="value" placeholder="Sin archivar" class="mt-1 w-full" />
       </label>
     </div>
 
@@ -161,37 +167,43 @@ onUnmounted(() => solicitud?.abort())
     </p>
 
     <CargaSeccion v-if="mostrandoCargaInicial" variante="tabla" mensaje="Cargando pautas…" />
-    <div v-else class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-      <DataTable v-model:first="primeraFila" :value="filtradas" data-key="id" paginator :rows="10"
-        :rows-per-page-options="[10, 25, 50]" :table-style="{ minWidth: '38rem' }">
-        <template #empty>{{ error ? 'Catálogo no disponible.' : 'No hay pautas que coincidan.' }}</template>
-        <Column field="nombre" header="Pauta" />
-        <Column header="Categoría">
-          <template #body="{ data }">{{ nombreCategoria(data.categoria_id) }}</template>
-        </Column>
-        <Column field="version" header="Versión" />
-        <Column header="Estado">
-          <template #body="{ data }">
-            <span class="rounded-full px-2 py-1 text-xs font-medium"
-              :class="data.activo ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-700'">
-              {{ etiquetas[estadoPauta(data)] }}
-            </span>
-          </template>
-        </Column>
-        <Column header="Acción">
-          <template #body="{ data }">
-            <button type="button" class="font-semibold text-blue-700 hover:underline" @click="verPauta(data.id)">
-              Ver pauta
-            </button>
-          </template>
-        </Column>
-      </DataTable>
-    </div>
+    <template v-else>
+      <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+        <DataTable :value="pautasPagina" data-key="id" :table-style="{ minWidth: '38rem' }">
+          <template #empty>{{ error ? 'Catálogo no disponible.' : 'No hay pautas que coincidan.' }}</template>
+          <Column field="nombre" header="Pauta" />
+          <Column header="Categoría">
+            <template #body="{ data }">{{ nombreCategoria(data.categoria_id) }}</template>
+          </Column>
+          <Column field="version" header="Versión" />
+          <Column header="Estado">
+            <template #body="{ data }">
+              <span class="rounded-full px-2 py-1 text-xs font-medium"
+                :class="data.activo ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-700'">
+                {{ etiquetas[estadoPauta(data)] }}
+              </span>
+            </template>
+          </Column>
+          <Column header="Acción">
+            <template #body="{ data }">
+              <button type="button" class="font-semibold text-blue-700 hover:underline" @click="verPauta(data.id)">
+                Ver pauta
+              </button>
+            </template>
+          </Column>
+        </DataTable>
+      </div>
+      <TablaPaginacion :pagina="pagina" :paginas="paginas" :total="total" :por-pagina="porPagina"
+        :cargando="cargando" etiqueta="pautas" @cambiar-pagina="pagina = $event"
+        @cambiar-por-pagina="porPagina = $event" />
+    </template>
 
     <Dialog v-if="!gestion" v-model:visible="detalleVisible" modal block-scroll header="Detalle de pauta"
       :style="{ width: 'min(72rem, calc(100vw - 2rem))', maxHeight: '90dvh' }">
-      <PautaDetalle v-if="seleccionada" :key="seleccionada.id" :pauta="seleccionada"
-        :categoria="nombreCategoria(seleccionada.categoria_id)" />
+      <div tabindex="-1" autofocus class="outline-none">
+        <PautaDetalle v-if="seleccionada" :key="seleccionada.id" :pauta="seleccionada"
+          :categoria="nombreCategoria(seleccionada.categoria_id)" />
+      </div>
       <template #footer>
         <div v-if="seleccionada && !seleccionada.eliminado_at" class="flex flex-wrap justify-end gap-2">
           <button v-if="seleccionada.activo" type="button" :disabled="cargando"

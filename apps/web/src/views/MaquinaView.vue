@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onUnmounted, ref } from 'vue'
+import { onUnmounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import Dialog from 'primevue/dialog'
 import { ArrowPathIcon, ExclamationTriangleIcon, PlusIcon } from '@heroicons/vue/24/outline'
@@ -7,6 +7,7 @@ import CambiarLocalModal from '../components/maquina/CambiarLocalModal.vue'
 import { obtenerOpcionesCrearMaquina } from '../services/crear-maquina.service'
 import CategoriasMaquinaModal from '../components/maquina/CategoriasMaquinaModal.vue'
 import CargaSeccion from '../components/layout/CargaSeccion.vue'
+import TablaPaginacion from '../components/ui/TablaPaginacion.vue'
 import MaquinaFichaDatos from '../components/maquina/MaquinaFichaDatos.vue'
 import type { MaquinaDetalle } from '../types/maquina'
 import MaquinaAccionesBaja from '../components/maquina/MaquinaAccionesBaja.vue'
@@ -31,18 +32,50 @@ function abrirCrearMaquina(): void {
 async function alCrearMaquina(maquina: MaquinaCreada): Promise<void> {
   mostrarCrearMaquina.value = false
   mensajeExito.value = `Máquina «${maquina.nombre}» agregada correctamente.`
+  pausarWatchFiltros = true
   catalogo.limpiarFiltros()
-  await catalogo.cargar()
-  catalogo.seleccionar(maquina.id)
+  pausarWatchFiltros = false
+  clearTimeout(esperaBusqueda)
+  await catalogo.cargar(1, true)
+  if (maquinasFiltradas.value.some(item => item.id === maquina.id)) {
+    catalogo.seleccionar(maquina.id)
+  }
 }
 
-const { busqueda, localId, categoriaId, estado, locales, categorias, total,
+const { busqueda, localId, categoriaId, estado, pagina, porPagina, paginas, orden, locales, categorias, total,
   maquinasFiltradas, maquinaSeleccionada, cargando, cargado, error } = storeToRefs(catalogo)
 
 const mostrandoCargaInicial = useCargaInicial(async () => {
   catalogo.limpiar()
-  await catalogo.cargar()
+  await catalogo.cargar(1, true)
 })
+
+let esperaBusqueda: ReturnType<typeof setTimeout> | undefined
+let pausarWatchFiltros = false
+
+watch([busqueda, localId, categoriaId, estado, porPagina], ([nuevaBusqueda], [anteriorBusqueda]) => {
+  clearTimeout(esperaBusqueda)
+  if (!cargado.value || pausarWatchFiltros) return
+  const cambioSoloBusqueda = nuevaBusqueda !== anteriorBusqueda && Boolean(nuevaBusqueda.trim())
+  if (cambioSoloBusqueda) {
+    esperaBusqueda = setTimeout(() => {
+      void catalogo.cargar(1)
+    }, 250)
+  } else {
+    void catalogo.cargar(1)
+  }
+})
+
+watch(orden, () => {
+  if (cargado.value) void catalogo.cargar(1)
+}, { deep: true })
+
+function alternarOrdenNombre(): void {
+  orden.value = {
+    campo: 'nombre',
+    ascendente: orden.value.campo === 'nombre' ? !orden.value.ascendente : true,
+  }
+}
 
 const mostrandoFicha = ref(false)
 const maquinaBaja = ref<MaquinaDetalle | null>(null)
@@ -127,7 +160,7 @@ async function alCompletarBaja(accion: 'desactivar' | 'reactivar' | 'retirar', i
     catalogo.seleccionar(id)
   }
 }
-onUnmounted(() => { solicitudDestinos?.abort(); catalogo.limpiar() })
+onUnmounted(() => { clearTimeout(esperaBusqueda); solicitudDestinos?.abort(); catalogo.limpiar() })
 </script>
 
 <template>
@@ -138,7 +171,7 @@ onUnmounted(() => { solicitudDestinos?.abort(); catalogo.limpiar() })
       <p class="mt-2 text-sm text-slate-500">Consulta tus equipos y descarga su identificador.</p>
     </div>
     <div class="flex flex-wrap gap-3">
-      <button type="button" :disabled="cargando || mostrandoCargaInicial" @click="catalogo.cargar()"
+      <button type="button" :disabled="cargando || mostrandoCargaInicial" @click="catalogo.cargar(pagina, true)"
         class="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-50">
         <ArrowPathIcon class="size-5" :class="{ 'animate-spin': cargando }" aria-hidden="true" />{{ cargando ?
           'Actualizando…' : 'Actualizar' }}
@@ -163,29 +196,43 @@ onUnmounted(() => { solicitudDestinos?.abort(); catalogo.limpiar() })
     :deshabilitado="mostrandoCargaInicial || (cargando && !cargado)" @limpiar="catalogo.limpiarFiltros()" />
   <CargaSeccion v-if="mostrandoCargaInicial" variante="tabla" mensaje="Cargando máquinas…" />
   <template v-else-if="cargado">
-    <p class="mb-4 text-sm text-slate-500" role="status">{{ maquinasFiltradas.length }} de {{ total }} máquinas</p>
+    <p class="mb-4 text-sm text-slate-500" role="status">
+      {{ cargando ? 'Actualizando máquinas…' : `${total} máquinas en total` }}
+    </p>
     <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-      <section aria-label="Listado de máquinas"
-        class="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div v-if="maquinasFiltradas.length" class="overflow-x-auto">
-          <table class="w-full min-w-[650px] text-left">
-            <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-              <tr>
-                <th scope="col" class="px-5 py-4">Equipo</th>
-                <th scope="col" class="px-4 py-4">Categoría</th>
-                <th scope="col" class="px-4 py-4">Local</th>
-                <th scope="col" class="px-4 py-4">Registro</th>
-              </tr>
-            </thead>
-            <tbody>
-              <MaquinaFila v-for="maquina in maquinasFiltradas" :key="maquina.id" :maquina="maquina"
-                :seleccionada="maquinaSeleccionada?.id === maquina.id" @seleccionar="catalogo.seleccionar" />
-            </tbody>
-          </table>
-        </div>
-        <p v-else class="p-10 text-center text-sm text-slate-500">{{ total === 0 ? `No hay máquinas disponibles para tu
-          usuario.` : 'No hay máquinas que coincidan con los filtros.' }}</p>
-      </section>
+      <div class="min-w-0">
+        <section aria-label="Listado de máquinas" :aria-busy="cargando"
+          class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-opacity duration-150"
+          :class="{ 'opacity-60 pointer-events-none': cargando }">
+          <div v-if="maquinasFiltradas.length" class="overflow-x-auto">
+            <table class="w-full min-w-[650px] text-left">
+              <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th scope="col" class="px-5 py-4">
+                    <button type="button" class="inline-flex items-center gap-1 font-bold uppercase hover:text-slate-800"
+                      @click="alternarOrdenNombre">
+                      Equipo
+                      <span aria-hidden="true">{{ orden.ascendente ? '↑' : '↓' }}</span>
+                    </button>
+                  </th>
+                  <th scope="col" class="px-4 py-4">Categoría</th>
+                  <th scope="col" class="px-4 py-4">Local</th>
+                  <th scope="col" class="px-4 py-4">Registro</th>
+                </tr>
+              </thead>
+              <tbody>
+                <MaquinaFila v-for="maquina in maquinasFiltradas" :key="maquina.id" :maquina="maquina"
+                  :seleccionada="maquinaSeleccionada?.id === maquina.id" @seleccionar="catalogo.seleccionar" />
+              </tbody>
+            </table>
+          </div>
+          <p v-else class="p-10 text-center text-sm text-slate-500">{{ total === 0 && !busqueda && !localId && !categoriaId && estado === 'todos' ? `No hay máquinas disponibles para tu
+            usuario.` : 'No hay máquinas que coincidan con los filtros.' }}</p>
+        </section>
+        <TablaPaginacion :pagina="pagina" :paginas="paginas" :total="total" :por-pagina="porPagina"
+          :cargando="cargando" etiqueta="máquinas" @cambiar-pagina="catalogo.cargar($event)"
+          @cambiar-por-pagina="porPagina = $event" />
+      </div>
       <div v-if="maquinaSeleccionada" class="space-y-3 xl:sticky xl:top-8">
         <button type="button" :disabled="cargando"
           class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold disabled:opacity-50"
@@ -201,7 +248,7 @@ onUnmounted(() => { solicitudDestinos?.abort(); catalogo.limpiar() })
     :dismissable-mask="!procesandoBaja"
     :style="{ width: 'min(44rem, calc(100vw - 2rem))', maxHeight: '90dvh' }"
     @hide="cerrarFicha">
-    <div class="space-y-5 py-2">
+    <div tabindex="-1" autofocus class="space-y-5 py-2 outline-none">
       <MaquinaFichaDatos v-if="maquinaBaja" :maquina="maquinaBaja" />
       <p v-if="mensajeFicha" role="status" class="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{{
         mensajeFicha
@@ -228,6 +275,6 @@ onUnmounted(() => { solicitudDestinos?.abort(); catalogo.limpiar() })
   <CambiarLocalModal v-if="mostrandoCambioLocal && maquinaBaja" :key="maquinaBaja.id" :maquina="maquinaBaja"
     :locales="destinosCambioLocal" @cancelar="mostrandoCambioLocal = false" @reasignada="alReasignarDesdeFicha" />
   <CategoriasMaquinaModal v-if="mostrarCategorias" @cerrar="mostrarCategorias = false"
-    @actualizado="catalogo.cargar()" />
+    @actualizado="catalogo.cargar(pagina, true)" />
   <CrearMaquinaModal v-if="mostrarCrearMaquina" @cerrar="mostrarCrearMaquina = false" @creada="alCrearMaquina" />
 </template>

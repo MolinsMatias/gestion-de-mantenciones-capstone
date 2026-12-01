@@ -97,7 +97,7 @@ onBeforeUnmount(() => {
             <label for="maquina-nombre" class="block text-sm font-semibold">Nombre de la máquina</label>
             <input id="maquina-nombre" v-model="formulario.nombre" type="text" required autofocus :disabled="guardando"
               placeholder="Ej.: Pinsetter pista 4"
-              class="mt-1 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:opacity-60" />
+              class="mt-1 h-[42px] w-full rounded-xl border border-slate-300 px-4 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:opacity-60" />
           </div>
 
           <div class="sm:col-span-2">
@@ -132,7 +132,7 @@ onBeforeUnmount(() => {
             </label>
             <input id="maquina-modelo" v-model="formulario.modelo" type="text" :disabled="guardando"
               placeholder="Ej.: GS-X"
-              class="mt-1 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:opacity-60" />
+              class="mt-1 h-[42px] w-full rounded-xl border border-slate-300 px-4 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:opacity-60" />
           </div>
         </div>
         <label class="flex items-center gap-3 text-sm font-medium">
@@ -150,11 +150,11 @@ onBeforeUnmount(() => {
     <template #footer>
       <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <button type="button" :disabled="guardando" @click="cerrar"
-          class="rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40">
+          class="inline-flex h-[42px] items-center justify-center rounded-xl border border-slate-300 px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40">
           Cancelar
         </button>
         <button type="submit" form="form-crear-maquina" :disabled="guardando || cargando"
-          class="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/30 hover:bg-blue-700 disabled:opacity-40">
+          class="inline-flex h-[42px] items-center justify-center rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white shadow-lg shadow-blue-600/30 hover:bg-blue-700 disabled:opacity-40">
           {{ guardando ? 'Guardando…' : 'Guardar máquina' }}
         </button>
       </div>

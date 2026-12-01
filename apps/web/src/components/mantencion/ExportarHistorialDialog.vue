@@ -43,7 +43,7 @@ async function exportar() {
   <Dialog :visible="true" modal block-scroll header="Exportar historial" :closable="!ocupado"
     :close-on-escape="!ocupado" :dismissable-mask="false" :style="{ width: '30rem', maxWidth: 'calc(100vw - 2rem)' }"
     @update:visible="valor => { if (!valor) cerrar() }">
-    <div class="space-y-4 text-slate-800" :aria-busy="ocupado">
+    <div tabindex="-1" autofocus class="space-y-4 text-slate-800 outline-none" :aria-busy="ocupado">
       <p class="text-sm text-slate-600">Se descargarán todos los registros de los filtros aplicados en Mantenciones, no
         solo la página visible.</p>
       <label for="formato-exportacion" class="grid gap-2 text-sm font-semibold">Formato
@@ -56,10 +56,10 @@ async function exportar() {
     </div>
     <template #footer>
       <button type="button" :disabled="ocupado"
-        class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50"
+        class="inline-flex h-[42px] items-center justify-center rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700 disabled:opacity-50"
         @click="cerrar">Cerrar</button>
       <button type="button" :disabled="ocupado"
-        class="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+        class="inline-flex h-[42px] items-center justify-center rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white disabled:opacity-50"
         @click="exportar">{{ ocupado ? 'Exportando…' : 'Descargar' }}</button>
     </template>
   </Dialog>

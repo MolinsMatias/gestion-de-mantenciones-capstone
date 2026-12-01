@@ -14,7 +14,7 @@ const visible = defineModel<boolean>('visible', { required: true })
     header="Perfil de usuario"
     :style="{ width: 'min(32rem, calc(100vw - 2rem))', maxHeight: '90dvh' }"
   >
-    <div v-if="usuario" class="space-y-4 text-slate-900">
+    <div v-if="usuario" tabindex="-1" autofocus class="space-y-4 text-slate-900 outline-none">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <h3 class="min-w-0 break-words text-xl font-bold">{{ usuario.nombre || 'Sin nombre' }}</h3>
         <span class="rounded-full px-3 py-1 text-xs font-semibold"
@@ -34,7 +34,7 @@ const visible = defineModel<boolean>('visible', { required: true })
       </dl>
     </div>
     <template #footer>
-      <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+      <button type="button" class="inline-flex h-[42px] items-center justify-center rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
         @click="visible = false">Cerrar</button>
     </template>
   </Dialog>

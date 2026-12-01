@@ -4,10 +4,10 @@ import { BuildingStorefrontIcon, CpuChipIcon, WrenchScrewdriverIcon } from '@her
 import { supabase } from '../../services/supabase'
 import KpiCard from './KpiCard.vue'
 
-const props = defineProps<{ actualizacion: Date }>()
+const props = defineProps<{ actualizacion: Date | null; esperarInicial?: boolean }>()
 type Volumen = { total_recintos: number; total_equipos: number; mantenciones_mes: number; mes_chile: string }
 const volumen = ref<Volumen | null>(null)
-const cargando = ref(false)
+const cargando = ref(true)
 const error = ref(false)
 const reintentos = ref(0)
 
@@ -24,35 +24,60 @@ function mesVisible(mes: string): string {
     .format(new Date(mes + '-01T00:00:00Z'))
 }
 
-watch([() => props.actualizacion, reintentos], async (_, __, onCleanup) => {
-  const solicitud = new AbortController()
-  onCleanup(() => solicitud.abort())
-  cargando.value = true
-  error.value = false
-  volumen.value = null
-  try {
-    const { data, error: errorRpc } = await supabase.rpc('obtener_volumen_monitor')
-      .abortSignal(solicitud.signal)
-    if (solicitud.signal.aborted) return
-    if (errorRpc || !esVolumen(data)) throw new Error('No se pudieron obtener los totales.')
-    volumen.value = data
-  } catch {
-    if (!solicitud.signal.aborted) error.value = true
-  } finally {
-    if (!solicitud.signal.aborted) cargando.value = false
-  }
-}, { immediate: true })
+watch(
+  [() => props.actualizacion, reintentos],
+  async ([nuevaFecha, nuevosReintentos], prev, onCleanup) => {
+    // Evita una segunda llamada cuando el store completa su carga inicial (null -> Date).
+    if (prev && prev[0] === null && nuevaFecha !== null && nuevosReintentos === prev[1]) {
+      return
+    }
+
+    const solicitud = new AbortController()
+    onCleanup(() => solicitud.abort())
+    cargando.value = true
+    error.value = false
+
+    try {
+      const { data, error: errorRpc } = await supabase.rpc('obtener_volumen_monitor')
+        .abortSignal(solicitud.signal)
+      if (solicitud.signal.aborted) return
+      if (errorRpc || !esVolumen(data)) throw new Error('No se pudieron obtener los totales.')
+      volumen.value = data
+    } catch {
+      if (!solicitud.signal.aborted) error.value = true
+    } finally {
+      if (!solicitud.signal.aborted) cargando.value = false
+    }
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
-  <section class="mb-8" aria-label="Volumen de operación">
+  <section class="mb-8" aria-label="Volumen de operación" :aria-busy="cargando || esperarInicial">
     <h2 class="mb-3 text-lg font-bold text-slate-900">Volumen de operación</h2>
-    <p v-if="cargando" role="status" class="text-sm text-slate-500">Cargando totales…</p>
-    <div v-else-if="error" role="alert" class="rounded-xl bg-red-50 p-4 text-sm text-red-700">
+
+    <div v-if="esperarInicial || (cargando && !volumen)" role="status" class="grid gap-4 motion-safe:animate-pulse md:grid-cols-3">
+      <span class="sr-only">Cargando totales de operación…</span>
+      <article v-for="n in 3" :key="n" aria-hidden="true"
+        class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div class="flex items-center justify-between gap-4">
+          <div class="h-4 w-36 rounded bg-slate-200" />
+          <div class="size-7 shrink-0 rounded-lg bg-blue-50" />
+        </div>
+        <div class="mt-5 flex items-center justify-between gap-4">
+          <div class="h-10 w-20 rounded-lg bg-slate-200" />
+        </div>
+      </article>
+    </div>
+
+    <div v-else-if="error && !volumen" role="alert" class="rounded-xl bg-red-50 p-4 text-sm text-red-700">
       No se pudieron cargar los totales.
       <button type="button" class="ml-2 font-semibold underline" @click="reintentos++">Reintentar</button>
     </div>
-    <div v-else-if="volumen" class="grid gap-4 md:grid-cols-3">
+
+    <div v-else-if="volumen" class="grid gap-4 transition-opacity duration-150 md:grid-cols-3"
+      :class="{ 'opacity-75': cargando }">
       <KpiCard label="Recintos registrados" :value="volumen.total_recintos" :icon="BuildingStorefrontIcon" />
       <KpiCard :label="'Mantenciones recibidas · ' + mesVisible(volumen.mes_chile)" :value="volumen.mantenciones_mes"
         :icon="WrenchScrewdriverIcon" />

@@ -35,7 +35,7 @@ const opcionesEstado = [
             aria-hidden="true" />
           <input id="buscar-locales" v-model="busqueda" type="search" placeholder="Nombre o dirección…"
             autocomplete="off" aria-controls="lista-locales"
-            class="w-full rounded-xl border border-slate-300 py-3 pl-10 pr-4 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100" />
+            class="h-[42px] w-full rounded-xl border border-slate-300 pl-10 pr-4 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100" />
         </div>
       </div>
       <div>
@@ -44,7 +44,7 @@ const opcionesEstado = [
           option-label="label" option-value="value" placeholder="Todos" aria-controls="lista-locales" class="w-full" />
       </div>
       <button type="button" :disabled="!hayFiltros" @click="$emit('limpiar')"
-        class="flex items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:cursor-default disabled:opacity-40">
+        class="flex h-[42px] items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:cursor-default disabled:opacity-40">
         <XMarkIcon class="size-4" aria-hidden="true" />Limpiar
       </button>
     </div>

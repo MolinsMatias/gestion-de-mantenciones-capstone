@@ -113,44 +113,44 @@ async function habilitarCuenta(): Promise<void> {
   <Dialog :visible="true" modal block-scroll :closable="!guardando" :close-on-escape="!guardando" :header="titulo"
     :style="{ width: 'min(36rem, calc(100vw - 2rem))', maxHeight: '90dvh' }"
     @update:visible="visible => { if (!visible) cerrar() }">
-    <form id="gestion-tecnico" class="space-y-4" @submit.prevent="guardar">
+    <form id="gestion-tecnico" tabindex="-1" autofocus class="space-y-4 outline-none" @submit.prevent="guardar">
       <p v-if="confirmandoBaja" class="text-sm text-slate-700">
         ¿Deshabilitar la cuenta de <strong>{{ tecnico?.nombre }}</strong>?
         Su historial de mantenciones y su autoría se conservarán.
       </p>
       <fieldset v-else :disabled="guardando" class="grid gap-3 text-sm sm:grid-cols-2">
         <label class="grid gap-1">Nombre *
-          <input v-model="datos.nombre" required maxlength="80" class="rounded-lg border border-slate-300 p-2" />
+          <input v-model="datos.nombre" required maxlength="80" class="h-[42px] rounded-lg border border-slate-300 px-3 text-sm" />
         </label>
         <label class="grid gap-1">Segundo nombre
-          <input v-model="datos.segundo_nombre" maxlength="80" class="rounded-lg border border-slate-300 p-2" />
+          <input v-model="datos.segundo_nombre" maxlength="80" class="h-[42px] rounded-lg border border-slate-300 px-3 text-sm" />
         </label>
         <label class="grid gap-1">Apellido paterno *
           <input v-model="datos.apellido_paterno" required maxlength="80"
-            class="rounded-lg border border-slate-300 p-2" />
+            class="h-[42px] rounded-lg border border-slate-300 px-3 text-sm" />
         </label>
         <label class="grid gap-1">Apellido materno
-          <input v-model="datos.apellido_materno" maxlength="80" class="rounded-lg border border-slate-300 p-2" />
+          <input v-model="datos.apellido_materno" maxlength="80" class="h-[42px] rounded-lg border border-slate-300 px-3 text-sm" />
         </label>
         <template v-if="!tecnico">
           <div class="grid content-start gap-1">
             <label for="tecnico-run">RUN *</label>
             <input id="tecnico-run" ref="campoRun" :value="run" type="text" required maxlength="12"
               placeholder="12.345.678-5" autocomplete="off" spellcheck="false" :aria-invalid="!!errorRun"
-              :aria-describedby="errorRun ? 'tecnico-run-error' : undefined" class="rounded-lg border p-2"
+              :aria-describedby="errorRun ? 'tecnico-run-error' : undefined" class="h-[42px] rounded-lg border px-3 text-sm"
               :class="errorRun ? 'border-red-500' : 'border-slate-300'" @input="alEscribirRun" @blur="revisarRun" />
             <p v-if="errorRun" id="tecnico-run-error" role="alert" class="text-xs text-red-700">{{ errorRun }}</p>
           </div>
           <label class="grid gap-1">Correo *
             <input v-model="email" type="email" required maxlength="254" autocomplete="off"
-              class="rounded-lg border border-slate-300 p-2" />
+              class="h-[42px] rounded-lg border border-slate-300 px-3 text-sm" />
           </label>
           <div class="grid gap-1 sm:col-span-2">
             <label for="tecnico-password">Contraseña inicial (mínimo 6 caracteres) *</label>
             <div class="relative">
               <input id="tecnico-password" v-model="password" :type="mostrarPassword ? 'text' : 'password'" required
                 minlength="6" maxlength="72" autocomplete="new-password"
-                class="w-full rounded-lg border border-slate-300 p-2 pr-10" />
+                class="h-[42px] w-full rounded-lg border border-slate-300 pl-3 pr-10 text-sm" />
               <button type="button" :aria-label="mostrarPassword
                 ? 'Ocultar contraseña'
                 : 'Mostrar contraseña'
@@ -169,18 +169,18 @@ async function habilitarCuenta(): Promise<void> {
     <template #footer>
       <div class="flex flex-wrap justify-end gap-2">
         <button v-if="tecnico?.activo === true && !confirmandoBaja" type="button" :disabled="guardando"
-          class="rounded-lg px-3 py-2 text-sm font-semibold text-red-700"
+          class="inline-flex h-[42px] items-center justify-center rounded-lg px-3 text-sm font-semibold text-red-700"
           @click="confirmandoBaja = true; error = ''">Deshabilitar cuenta</button>
         <button v-if="tecnico?.activo === false && !confirmandoBaja" type="button" :disabled="guardando"
-          class="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+          class="inline-flex h-[42px] items-center justify-center rounded-lg bg-emerald-700 px-3 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
           @click="habilitarCuenta">
           Habilitar cuenta
         </button>
-        <button type="button" :disabled="guardando" class="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+        <button type="button" :disabled="guardando" class="inline-flex h-[42px] items-center justify-center rounded-lg border border-slate-300 px-3 text-sm"
           @click="confirmandoBaja ? (confirmandoBaja = false, error = '') : cerrar()">{{ confirmandoBaja ? 'Volver' :
             'Cancelar' }}</button>
         <button type="submit" form="gestion-tecnico" :disabled="guardando"
-          class="rounded-lg px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          class="inline-flex h-[42px] items-center justify-center rounded-lg px-3 text-sm font-semibold text-white disabled:opacity-50"
           :class="confirmandoBaja ? 'bg-red-700' : 'bg-blue-700'">
           {{ guardando ? 'Guardando…' : confirmandoBaja ? 'Sí, deshabilitar' : 'Guardar' }}
         </button>

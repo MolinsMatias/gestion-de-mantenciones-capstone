@@ -235,7 +235,7 @@ onUnmounted(() => { clearTimeout(esperaBusqueda); solicitudDestinos?.abort(); ca
       </div>
       <div v-if="maquinaSeleccionada" class="space-y-3 xl:sticky xl:top-8">
         <button type="button" :disabled="cargando"
-          class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold disabled:opacity-50"
+          class="flex h-[42px] w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           @click="abrirBaja">Ver ficha y gestionar estado</button>
         <MaquinaDetallePanel :maquina="maquinaSeleccionada" />
       </div>

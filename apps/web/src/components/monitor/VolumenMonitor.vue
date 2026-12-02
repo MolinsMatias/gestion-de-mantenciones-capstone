@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { BuildingStorefrontIcon, CpuChipIcon, WrenchScrewdriverIcon } from '@heroicons/vue/24/outline'
 import { supabase } from '../../services/supabase'
 import KpiCard from './KpiCard.vue'
@@ -9,7 +9,8 @@ type Volumen = { total_recintos: number; total_equipos: number; mantenciones_mes
 const volumen = ref<Volumen | null>(null)
 const cargando = ref(true)
 const error = ref(false)
-const reintentos = ref(0)
+let controller: AbortController | null = null
+let version = 0
 
 function esVolumen(dato: unknown): dato is Volumen {
   if (!dato || typeof dato !== 'object') return false
@@ -24,40 +25,62 @@ function mesVisible(mes: string): string {
     .format(new Date(mes + '-01T00:00:00Z'))
 }
 
+async function cargarVolumen(): Promise<void> {
+  controller?.abort()
+  const solicitud = new AbortController()
+  controller = solicitud
+  const actual = ++version
+
+  cargando.value = true
+  error.value = false
+
+  try {
+    const { data, error: errorRpc } = await supabase.rpc('obtener_volumen_monitor')
+      .abortSignal(solicitud.signal)
+    if (actual !== version || solicitud.signal.aborted) return
+    if (errorRpc || !esVolumen(data)) throw new Error('No se pudieron obtener los totales.')
+    volumen.value = data
+  } catch {
+    if (actual === version && !solicitud.signal.aborted) {
+      error.value = true
+    }
+  } finally {
+    if (actual === version && !solicitud.signal.aborted) {
+      cargando.value = false
+      if (controller === solicitud) controller = null
+    }
+  }
+}
+
+onMounted(() => {
+  void cargarVolumen()
+})
+
 watch(
-  [() => props.actualizacion, reintentos],
-  async ([nuevaFecha, nuevosReintentos], prev, onCleanup) => {
+  () => props.actualizacion,
+  (nuevaFecha, prev) => {
+    if (!nuevaFecha) return
     // Evita una segunda llamada cuando el store completa su carga inicial (null -> Date).
-    if (prev && prev[0] === null && nuevaFecha !== null && nuevosReintentos === prev[1]) {
+    if (prev === null && (cargando.value || volumen.value !== null) && !error.value) {
       return
     }
-
-    const solicitud = new AbortController()
-    onCleanup(() => solicitud.abort())
-    cargando.value = true
-    error.value = false
-
-    try {
-      const { data, error: errorRpc } = await supabase.rpc('obtener_volumen_monitor')
-        .abortSignal(solicitud.signal)
-      if (solicitud.signal.aborted) return
-      if (errorRpc || !esVolumen(data)) throw new Error('No se pudieron obtener los totales.')
-      volumen.value = data
-    } catch {
-      if (!solicitud.signal.aborted) error.value = true
-    } finally {
-      if (!solicitud.signal.aborted) cargando.value = false
-    }
+    void cargarVolumen()
   },
-  { immediate: true },
 )
+
+onBeforeUnmount(() => {
+  version++
+  controller?.abort()
+  controller = null
+})
 </script>
 
 <template>
   <section class="mb-8" aria-label="Volumen de operación" :aria-busy="cargando || esperarInicial">
     <h2 class="mb-3 text-lg font-bold text-slate-900">Volumen de operación</h2>
 
-    <div v-if="esperarInicial || (cargando && !volumen)" role="status" class="grid gap-4 motion-safe:animate-pulse md:grid-cols-3">
+    <div v-if="esperarInicial || (cargando && !volumen)" role="status"
+      class="grid gap-4 motion-safe:animate-pulse md:grid-cols-3">
       <span class="sr-only">Cargando totales de operación…</span>
       <article v-for="n in 3" :key="n" aria-hidden="true"
         class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -73,7 +96,7 @@ watch(
 
     <div v-else-if="error && !volumen" role="alert" class="rounded-xl bg-red-50 p-4 text-sm text-red-700">
       No se pudieron cargar los totales.
-      <button type="button" class="ml-2 font-semibold underline" @click="reintentos++">Reintentar</button>
+      <button type="button" class="ml-2 font-semibold underline" @click="cargarVolumen">Reintentar</button>
     </div>
 
     <div v-else-if="volumen" class="grid gap-4 transition-opacity duration-150 md:grid-cols-3"

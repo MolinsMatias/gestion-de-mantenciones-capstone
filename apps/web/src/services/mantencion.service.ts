@@ -17,6 +17,7 @@ export interface FilaMantencion extends Mantencion {
   local: LocalMantencion | null
   maquina: MaquinaMantencion | null
   tecnico: string | null
+  totalEvidencias: number
 }
 
 export const POR_PAGINA = 10
@@ -105,6 +106,25 @@ export async function obtenerMantenciones(
       if (nombre) tecnicosPorId.set(tecnico.id, nombre)
     }
   }
+  const evidenciasPorMantencion = new Map<string, number>()
+  if (registros.length) {
+    const idsMantenciones = registros.map(fila => fila.id)
+    const { data: evidencias, error: errorEvidencias } = await supabase
+      .from('evidencia')
+      .select('mantencion_id')
+      .in('mantencion_id', idsMantenciones)
+      .abortSignal(signal)
+    if (errorEvidencias) throw errorEvidencias
+    for (const item of evidencias ?? []) {
+      if (item.mantencion_id) {
+        evidenciasPorMantencion.set(
+          item.mantencion_id,
+          (evidenciasPorMantencion.get(item.mantencion_id) ?? 0) + 1,
+        )
+      }
+    }
+  }
+
   const localesPorId = new Map(locales.map(local => [local.id, local]))
   return {
     total: count ?? 0,
@@ -113,6 +133,7 @@ export async function obtenerMantenciones(
       local: localesPorId.get(fila.local_id ?? '') ?? null,
       maquina: maquinas.get(fila.maquina_id ?? '') ?? null,
       tecnico: tecnicosPorId.get(fila.tecnico_id ?? '') ?? null,
+      totalEvidencias: evidenciasPorMantencion.get(fila.id) ?? 0,
     })),
   }
 }
@@ -199,14 +220,54 @@ export async function obtenerDetalleMantencion(id: string, signal: AbortSignal) 
   }
 }
 
-const bucketEvidencias = (import.meta.env.VITE_SUPABASE_EVIDENCIAS_BUCKET as string | undefined)?.trim()
+const bucketEvidencias =
+  (import.meta.env.VITE_SUPABASE_EVIDENCIAS_BUCKET as string | undefined)?.trim() || 'evidencias'
 export const puedeAbrirEvidencias = Boolean(bucketEvidencias)
 
+export async function obtenerEvidenciasMantencion(
+  mantencionId: string,
+  signal: AbortSignal,
+): Promise<EvidenciaMantencion[]> {
+  return leerDetallePaginado<EvidenciaMantencion>((desde, hasta) => supabase.from('evidencia')
+    .select('id,respuesta_item_id,archivo_path,descripcion,created_at').eq('mantencion_id', mantencionId)
+    .order('created_at').order('id').range(desde, hasta).abortSignal(signal))
+}
+
 export async function obtenerEnlaceEvidencia(ruta: string): Promise<string> {
-  if (!bucketEvidencias) throw new Error('Bucket de evidencias no configurado.')
-  const { data, error } = await supabase.storage.from(bucketEvidencias).createSignedUrl(ruta, 60)
+  const rutaLimpia = ruta.trim()
+  if (rutaLimpia.startsWith('http://') || rutaLimpia.startsWith('https://')) {
+    return rutaLimpia
+  }
+  const { data, error } = await supabase.storage.from(bucketEvidencias).createSignedUrl(rutaLimpia, 3600)
   if (error) throw error
   return data.signedUrl
+}
+
+export async function obtenerEnlacesEvidencias(rutas: string[]): Promise<Map<string, string>> {
+  const resultado = new Map<string, string>()
+  const porFirmar: string[] = []
+
+  for (const ruta of rutas) {
+    const rutaLimpia = ruta.trim()
+    if (!rutaLimpia) continue
+    if (rutaLimpia.startsWith('http://') || rutaLimpia.startsWith('https://')) {
+      resultado.set(rutaLimpia, rutaLimpia)
+    } else if (!porFirmar.includes(rutaLimpia)) {
+      porFirmar.push(rutaLimpia)
+    }
+  }
+
+  if (porFirmar.length) {
+    const { data, error } = await supabase.storage.from(bucketEvidencias).createSignedUrls(porFirmar, 3600)
+    if (error) throw error
+    for (const item of data ?? []) {
+      if (item.path && item.signedUrl && !item.error) {
+        resultado.set(item.path, item.signedUrl)
+      }
+    }
+  }
+
+  return resultado
 }
 export async function obtenerTecnicosMantenciones(signal: AbortSignal) {
   const registros = await leerDetallePaginado<{ tecnico_id: string }>(

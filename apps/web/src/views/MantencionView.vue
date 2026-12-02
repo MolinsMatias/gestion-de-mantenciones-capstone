@@ -2,9 +2,11 @@
 import { RouterLink } from 'vue-router'
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import Select from 'primevue/select'
+import { PhotoIcon } from '@heroicons/vue/24/outline'
 import ExportarHistorialDialog from '../components/mantencion/ExportarHistorialDialog.vue'
 import type { FiltrosHistorial } from '../types/exportacion'
 import MantencionDetalle from '../components/mantencion/MantencionDetalle.vue'
+import MantencionFotosDialog from '../components/mantencion/MantencionFotosDialog.vue'
 import CargaSeccion from '../components/layout/CargaSeccion.vue'
 import TablaPaginacion from '../components/ui/TablaPaginacion.vue'
 import { useCargaInicial } from '../composables/useCargaInicial'
@@ -23,6 +25,12 @@ const filas = ref<FilaMantencion[]>([])
 const locales = ref<LocalMantencion[]>([])
 const maquinas = ref<MaquinaMantencion[]>([])
 const seleccion = ref<FilaMantencion | null>(null)
+const fotosSeleccion = ref<FilaMantencion | null>(null)
+function abrirDetalleDesdeFotos() {
+  if (!fotosSeleccion.value) return
+  seleccion.value = fotosSeleccion.value
+  fotosSeleccion.value = null
+}
 const localId = ref('')
 const tipo = ref('')
 const estado = ref('')
@@ -254,9 +262,18 @@ onScopeDispose(() => controller?.abort())
                 <td class="p-3">{{ etiquetaMantencion(fila.tipo) }}</td>
                 <td class="p-3">{{ etiquetaMantencion(fila.estado_equipo_final) }}</td>
                 <td class="p-3">
-                  <button type="button" class="font-semibold text-blue-700 hover:underline"
-                    :aria-label="`Ver detalle de ${fila.maquina?.nombre ?? 'mantención'} · ${fechaMantencion(fila.finalizada_at)}`"
-                    @click="seleccion = fila">Ver detalle</button>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" class="font-semibold text-blue-700 hover:underline"
+                      :aria-label="`Ver detalle de ${fila.maquina?.nombre ?? 'mantención'} · ${fechaMantencion(fila.finalizada_at)}`"
+                      @click="seleccion = fila">Ver detalle</button>
+                    <button v-if="fila.totalEvidencias > 0" type="button"
+                      class="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+                      :aria-label="`Ver ${fila.totalEvidencias === 1 ? 'foto adjunta' : `${fila.totalEvidencias} fotos adjuntas`} de ${fila.maquina?.nombre ?? 'mantención'}`"
+                      @click="fotosSeleccion = fila">
+                      <PhotoIcon class="size-3.5" aria-hidden="true" />
+                      <span>{{ fila.totalEvidencias === 1 ? 'Foto adjunta' : `${fila.totalEvidencias} fotos` }}</span>
+                    </button>
+                  </div>
                 </td>
               </tr>
               <tr v-if="!filas.length && !error">
@@ -272,6 +289,8 @@ onScopeDispose(() => controller?.abort())
     </template>
     <ExportarHistorialDialog v-if="filtrosExportacion" :filtros="filtrosExportacion"
       @cerrar="filtrosExportacion = null" />
+    <MantencionFotosDialog v-if="fotosSeleccion" :fila="fotosSeleccion" @cerrar="fotosSeleccion = null"
+      @ver-detalle="abrirDetalleDesdeFotos" />
     <MantencionDetalle v-if="seleccion" :fila="seleccion" @cerrar="seleccion = null" />
   </section>
 </template>
